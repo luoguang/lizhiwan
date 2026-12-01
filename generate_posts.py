@@ -1,4 +1,9 @@
-"""Generate Hexo posts from the three novel chapter directories."""
+"""Generate Hexo posts from the novel sources in D:\\新建文件夹 (2).
+
+Each novel is either:
+  - "dir":   a 分章 directory containing one .txt per chapter
+  - "single": one full-text .txt with inline "第X章　标题" chapter markers
+"""
 from pathlib import Path
 import re
 import shutil
@@ -12,26 +17,53 @@ COVERS = DST / "source" / "images" / "covers"
 NOVELS = [
     {
         "name": "回声囚笼",
-        "chapters": SRC / "回声囚笼" / "分章" / "回声囚笼_正文",
-        "cover": SRC / "回声囚笼" / "封面" / "封面_回声囚笼_ChatGPT新图2_排版版.png",
+        "type": "dir",
+        "chapters": SRC / "回声囚笼" / "分章",
+        "cover": SRC / "回声囚笼" / "封面" / "回声囚笼_定稿.png",
         "cover_file": "echo-cage.png",
         "date": datetime(2026, 4, 29),
     },
     {
         "name": "金鱼还在",
-        "chapters": SRC / "金鱼还在" / "分章" / "金鱼还在_正文",
-        "cover": SRC / "金鱼还在" / "封面" / "封面_金鱼还在_ChatGPT新图_排版版.png",
+        "type": "dir",
+        "chapters": SRC / "金鱼还在" / "分章",
+        "cover": SRC / "金鱼还在" / "封面" / "金鱼还在_定稿.png",
         "cover_file": "goldfish.png",
         "date": datetime(2026, 3, 21),
     },
     {
-        "name": "十六月囚笼",
-        "chapters": SRC / "十六月囚笼" / "分章" / "《十六月囚笼》正文_重写版",
-        "cover": SRC / "十六月囚笼" / "封面" / "封面.png",
-        "cover_file": "sixteen-moon.png",
+        "name": "无期之笼",
+        "type": "dir",
+        "chapters": SRC / "无期之笼" / "分章",
+        "cover": SRC / "无期之笼" / "封面" / "无期之笼_定稿.png",
+        "cover_file": "wuqi-cage.png",
         "date": datetime(2026, 2, 14),
     },
+    {
+        "name": "落瓷",
+        "type": "single",
+        "chapters": SRC / "落瓷" / "落瓷_正文.txt",
+        "cover": SRC / "落瓷" / "封面" / "落瓷_定稿.png",
+        "cover_file": "luoci.png",
+        "date": datetime(2026, 1, 8),
+    },
 ]
+
+CN_DIGITS = {"零": 0, "一": 1, "二": 2, "三": 3, "四": 4,
+             "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+CHAPTER_RE = re.compile(r"^第([一二三四五六七八九十百零]+)章[\s\u3000]+(.+)$")
+
+
+def cn_to_int(s: str) -> int:
+    """Convert a Chinese numeral (e.g. 八, 十二) to an int."""
+    if s in CN_DIGITS:
+        return CN_DIGITS[s]
+    if s.startswith("十"):
+        return 10 + (CN_DIGITS.get(s[1:], 0) if len(s) > 1 else 0)
+    if "十" in s:
+        tens, ones = s.split("十", 1)
+        return CN_DIGITS.get(tens, 1) * 10 + (CN_DIGITS.get(ones, 0) if ones else 0)
+    return 0
 
 
 def clean(text: str) -> str:
@@ -40,7 +72,58 @@ def clean(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.split("\n")).strip()
 
 
+def read_dir(path: Path):
+    """Return [(stem, title, body)] from one-file-per-chapter directory."""
+    result = []
+    for file in sorted(path.glob("*.txt")):
+        content = clean(file.read_text(encoding="utf-8"))
+        lines = content.split("\n")
+        title = next((ln.strip() for ln in lines if ln.strip()), file.stem)
+        body = "\n".join(lines[1:]).strip()
+        result.append((file.stem, title, body))
+    return result
+
+
+def read_single(path: Path):
+    """Split a full text into chapters at inline '第X章　标题' markers."""
+    result = []
+    stem = title = None
+    num = 0
+    buf = []
+    for line in path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n"):
+        m = CHAPTER_RE.match(line.strip())
+        if m:
+            if title is not None:
+                result.append((stem, title, "\n".join(buf).strip()))
+            num = cn_to_int(m.group(1))
+            title = f"第{num:02d}章 {m.group(2).strip()}"
+            stem = f"第{num:02d}章_{m.group(2).strip()}"
+            buf = []
+        elif title is not None:
+            if line.strip() == "《落瓷》":  # repeated page header
+                continue
+            buf.append(line.rstrip())
+    if title is not None:
+        result.append((stem, title, "\n".join(buf).strip()))
+    return result
+
+
+def clear_generated():
+    """Remove previously generated posts/covers so renamed novels leave no leftovers."""
+    if POSTS.exists():
+        for child in POSTS.iterdir():
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    if COVERS.exists():
+        for child in COVERS.iterdir():
+            if child.is_file():
+                child.unlink()
+
+
 def main():
+    clear_generated()
     COVERS.mkdir(parents=True, exist_ok=True)
     total = 0
 
@@ -48,30 +131,22 @@ def main():
         category_dir = POSTS / novel["name"]
         category_dir.mkdir(parents=True, exist_ok=True)
 
-        # Copy cover image into Hexo source
-        cover_dst = COVERS / novel["cover_file"]
-        shutil.copy2(novel["cover"], cover_dst)
+        shutil.copy2(novel["cover"], COVERS / novel["cover_file"])
 
-        files = sorted(novel["chapters"].glob("*.txt"))
-        print(f"{novel['name']}: {len(files)} chapters")
+        if novel["type"] == "dir":
+            chapters = read_dir(novel["chapters"])
+        else:
+            chapters = read_single(novel["chapters"])
+        print(f"{novel['name']}: {len(chapters)} chapters")
 
-        for i, path in enumerate(files):
-            raw = path.read_text(encoding="utf-8")
-            content = clean(raw)
-
-            # First non-empty line is the chapter title
-            lines = content.split("\n")
-            title = next((ln.strip() for ln in lines if ln.strip()), path.stem)
-            body = "\n".join(lines[1:]).strip()
-
-            # Extract chapter number from filename for ordering
-            m = re.search(r"第(\d+)章", path.stem)
-            chapter = int(m.group(1)) if m else i + 1
-
+        for i, (stem, title, body) in enumerate(chapters):
             # Newest date on chapter 01 so the default -date order reads
-            # chronologically (chapter 01 first), with novels kept in blocks.
+            # chronologically, with novels kept in blocks.
             date = novel["date"] - timedelta(days=i)
             date_str = date.strftime("%Y-%m-%d %H:%M:%S")
+
+            m = re.search(r"第(\d+)章", stem)
+            chapter = int(m.group(1)) if m else i + 1
 
             front_matter = (
                 "---\n"
@@ -84,8 +159,9 @@ def main():
                 "---\n\n"
             )
 
-            out = category_dir / f"{path.stem}.md"
-            out.write_text(front_matter + body + "\n", encoding="utf-8")
+            (category_dir / f"{stem}.md").write_text(
+                front_matter + body + "\n", encoding="utf-8"
+            )
             total += 1
 
     print(f"\nTotal posts generated: {total}")

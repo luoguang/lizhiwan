@@ -88,7 +88,8 @@ category_img:
 category_per_img:
   - 回声囚笼: /images/covers/echo-cage.png
   - 金鱼还在: /images/covers/goldfish.png
-  - 十六月囚笼: /images/covers/sixteen-moon.png
+  - 无期之笼: /images/covers/wuqi-cage.png
+  - 落瓷: /images/covers/luoci.png
 
 # The background image of footer
 footer_img: false
