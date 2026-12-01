@@ -1,0 +1,139 @@
+/* ============================================================
+   手机阅读优化样式（仅 ≤768px 生效）
+   站点：囚笼三部曲
+   ============================================================ */
+
+@media screen and (max-width: 768px) {
+
+  /* ---------- 1. 首页横幅：缩短高度，让正文更早出现 ---------- */
+  #page-header.full_page {
+    height: 52vh !important;
+    min-height: 300px;
+    background-attachment: scroll !important;
+  }
+
+  #site-title {
+    font-size: 1.6em !important;
+  }
+
+  #site-subtitle {
+    font-size: .95em !important;
+  }
+
+  /* ---------- 2. 文章卡片：更紧凑，一屏看到更多章节 ---------- */
+  .recent-post-item {
+    margin-bottom: 14px !important;
+  }
+
+  .recent-post-item .post_cover {
+    height: 170px !important;
+  }
+
+  .recent-post-item > .recent-post-info {
+    padding: 14px 16px 18px !important;
+  }
+
+  .recent-post-item > .recent-post-info > .article-title {
+    font-size: 1.2em !important;
+    -webkit-line-clamp: 1;
+  }
+
+  /* 摘要在手机上改为 2 行，避免刷屏 */
+  .recent-post-item > .recent-post-info > .article-content {
+    -webkit-line-clamp: 2 !important;
+    font-size: .92em;
+  }
+
+  .article-meta-wrap {
+    font-size: .82em !important;
+  }
+
+  /* ---------- 3. 正文阅读：字号、行距、段距 ---------- */
+  #article-container.post-content {
+    font-size: 17px !important;
+    line-height: 1.9 !important;
+    letter-spacing: .3px;
+  }
+
+  #article-container.post-content p {
+    margin: 0 0 1.1em !important;
+    text-align: justify;
+  }
+
+  /* 首行缩进两字符，符合中文小说阅读习惯 */
+  #article-container.post-content > p {
+    text-indent: 2em;
+  }
+
+  /* 分隔线（章节内场景切换）更克制 */
+  #article-container.post-content hr {
+    margin: 28px auto !important;
+    width: 40%;
+    opacity: .6;
+  }
+
+  /* ---------- 4. 文章页顶部封面：降低高度 ---------- */
+  #page-header:not(.full_page) {
+    height: 42vh !important;
+    min-height: 240px;
+  }
+
+  #post-info {
+    padding-bottom: 24px !important;
+  }
+
+  #post-info #post-title {
+    font-size: 1.5em !important;
+  }
+
+  /* ---------- 5. 章末「上一篇 / 下一篇」导航更清晰、更易点 ---------- */
+  #pagination.pagination-post {
+    margin-top: 28px !important;
+  }
+
+  .pagination-related {
+    height: 120px !important;
+  }
+
+  .pagination-related .info .info-1,
+  .pagination-related .info .info-2 {
+    padding: 12px 20px;
+  }
+
+  .pagination-related .info .info-item-2 {
+    font-size: 1.05em;
+  }
+
+  /* ---------- 6. 隐藏手机上碍事的桌面组件 ---------- */
+  .aside-content,
+  #rightside-config-hide,
+  .social-icons {
+    display: none !important;
+  }
+
+  /* 阅读模式等悬浮按钮收拢为小圆点 */
+  #rightside > div > button,
+  #rightside > div > a {
+    width: 34px !important;
+    height: 34px !important;
+    line-height: 34px !important;
+  }
+
+  /* ---------- 7. 分类页卡片 ---------- */
+  .category-lists .category-item {
+    margin-bottom: 16px !important;
+  }
+
+  /* ---------- 8. 触摸目标放大 ---------- */
+  #toggle-menu,
+  .menus_item .site-page {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  /* ---------- 9. 代码块在手机上横向滚动而非撑破布局 ---------- */
+  #article-container pre {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
