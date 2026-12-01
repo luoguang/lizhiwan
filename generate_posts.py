@@ -19,7 +19,7 @@ NOVELS = [
         "name": "回声囚笼",
         "type": "dir",
         "chapters": SRC / "回声囚笼" / "分章",
-        "cover": SRC / "回声囚笼" / "封面" / "回声囚笼_定稿.png",
+        "cover_dir": SRC / "回声囚笼" / "封面",
         "cover_file": "echo-cage.png",
         "date": datetime(2026, 4, 29),
     },
@@ -27,7 +27,7 @@ NOVELS = [
         "name": "金鱼还在",
         "type": "dir",
         "chapters": SRC / "金鱼还在" / "分章",
-        "cover": SRC / "金鱼还在" / "封面" / "金鱼还在_定稿.png",
+        "cover_dir": SRC / "金鱼还在" / "封面",
         "cover_file": "goldfish.png",
         "date": datetime(2026, 3, 21),
     },
@@ -35,7 +35,7 @@ NOVELS = [
         "name": "无期之笼",
         "type": "dir",
         "chapters": SRC / "无期之笼" / "分章",
-        "cover": SRC / "无期之笼" / "封面" / "无期之笼_定稿.png",
+        "cover_dir": SRC / "无期之笼" / "封面",
         "cover_file": "wuqi-cage.png",
         "date": datetime(2026, 2, 14),
     },
@@ -43,7 +43,7 @@ NOVELS = [
         "name": "落瓷",
         "type": "single",
         "chapters": SRC / "落瓷" / "落瓷_正文.txt",
-        "cover": SRC / "落瓷" / "封面" / "落瓷_定稿.png",
+        "cover_dir": SRC / "落瓷" / "封面",
         "cover_file": "luoci.png",
         "date": datetime(2026, 1, 8),
     },
@@ -52,6 +52,16 @@ NOVELS = [
 CN_DIGITS = {"零": 0, "一": 1, "二": 2, "三": 3, "四": 4,
              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 CHAPTER_RE = re.compile(r"^第([一二三四五六七八九十百零]+)章[\s\u3000]+(.+)$")
+IMAGE_EXTS = ("*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.bmp")
+
+
+def find_cover(cover_dir: Path) -> Path:
+    """Pick the cover image from a directory regardless of its filename."""
+    images = [f for ext in IMAGE_EXTS for f in cover_dir.glob(ext)]
+    if not images:
+        raise FileNotFoundError(f"No cover image found in {cover_dir}")
+    # Prefer the newest file when several images exist
+    return max(images, key=lambda f: f.stat().st_mtime)
 
 
 def cn_to_int(s: str) -> int:
@@ -131,7 +141,9 @@ def main():
         category_dir = POSTS / novel["name"]
         category_dir.mkdir(parents=True, exist_ok=True)
 
-        shutil.copy2(novel["cover"], COVERS / novel["cover_file"])
+        cover_src = find_cover(novel["cover_dir"])
+        shutil.copy2(cover_src, COVERS / novel["cover_file"])
+        print(f"  cover: {cover_src.name}")
 
         if novel["type"] == "dir":
             chapters = read_dir(novel["chapters"])
