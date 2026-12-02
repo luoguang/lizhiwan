@@ -1074,8 +1074,9 @@ css_prefix: true
 inject:
   head:
     - <link rel="stylesheet" href="/lizhiwan_post/css/mobile.css">
+    - <link rel="stylesheet" href="/lizhiwan_post/css/continue-reading.css">
   bottom:
-    # - <script src="xxxx"></script>
+    - <script src="/lizhiwan_post/js/continue-reading.js"></script>
 
 # CDN Settings
 # Don't modify the following settings unless you know how they work

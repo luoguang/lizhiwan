@@ -20,6 +20,8 @@ butterfly/
 │   ├── _posts/            # 67 篇文章（4 部小说，按章节命名）
 │   ├── images/covers/     # 4 张封面（脚本自动生成）
 │   ├── css/mobile.css     # 移动端阅读样式
+│   ├── css/continue-reading.css  # 继续阅读入口样式
+│   ├── js/continue-reading.js    # 继续阅读进度记录脚本
 │   └── categories|tags/   # 分类、标签页
 ├── themes/butterfly/      # Butterfly 5.7.2 主题源码
 ├── public/                # hexo generate 生成的静态站点（部署内容）
@@ -98,6 +100,15 @@ inject:
 `generate_posts.py` 通过 `find_cover()` 在每部小说的 `封面/` 目录下自动查找图片（png/jpg/jpeg/webp/gif/bmp），取修改时间最新的一张。因此封面文件可以任意改名或替换，无需修改脚本。
 
 输出到博客的文件名固定为 `echo-cage.png` / `goldfish.png` / `wuqi-cage.png` / `luoci.png`，文章引用路径保持稳定。
+
+### 继续阅读
+
+`source/js/continue-reading.js` 在读者打开文章时，把该小说的章节号、标题和链接写入浏览器 `localStorage`（键 `lizhiwan_reading_progress`），且只记录更靠后的章节，不回退进度。在非文章页（首页、分类页等）显示「继续阅读」浮动按钮：
+
+- 桌面端：鼠标悬停展开进度面板，列出所有已读小说的当前章节
+- 手机端：点击按钮展开/收起面板，点击条目跳转
+
+进度保存在读者本地浏览器，与账号无关；换设备后需重新阅读才会记录。如需修改记录的小说范围，编辑脚本中的 `NOVELS` 数组。
 
 ### 本地预览
 
