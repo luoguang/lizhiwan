@@ -1,53 +1,110 @@
-"""Generate Hexo posts from the novel sources in D:\\新建文件夹 (2).
+"""Generate Hexo posts from novel sources (local directory or Gitee repo).
 
 Each novel is either:
   - "dir":   a 分章 directory containing one .txt per chapter
   - "single": one full-text .txt with inline "第X章　标题" chapter markers
+
+Source is selected in source_config.json:
+  - "local": read from a local directory
+  - "git":   clone/pull a git repo into a local cache, then read from it
 """
 from pathlib import Path
+import json
 import re
 import shutil
+import subprocess
+import sys
 from datetime import datetime, timedelta
 
-SRC = Path(r"D:\新建文件夹 (2)")
-DST = Path(r"c:\Users\luoguang\CodeBuddy\butterfly")
+DST = Path(__file__).resolve().parent
 POSTS = DST / "source" / "_posts"
 COVERS = DST / "source" / "images" / "covers"
+CONFIG_FILE = DST / "source_config.json"
 
-NOVELS = [
-    {
-        "name": "回声囚笼",
-        "type": "dir",
-        "chapters": SRC / "回声囚笼" / "分章",
-        "cover_dir": SRC / "回声囚笼" / "封面",
-        "cover_file": "echo-cage.png",
-        "date": datetime(2026, 4, 29),
-    },
-    {
-        "name": "金鱼还在",
-        "type": "dir",
-        "chapters": SRC / "金鱼还在" / "分章",
-        "cover_dir": SRC / "金鱼还在" / "封面",
-        "cover_file": "goldfish.png",
-        "date": datetime(2026, 3, 21),
-    },
-    {
-        "name": "无期之笼",
-        "type": "dir",
-        "chapters": SRC / "无期之笼" / "分章",
-        "cover_dir": SRC / "无期之笼" / "封面",
-        "cover_file": "wuqi-cage.png",
-        "date": datetime(2026, 2, 14),
-    },
-    {
-        "name": "落瓷",
-        "type": "single",
-        "chapters": SRC / "落瓷" / "落瓷_正文.txt",
-        "cover_dir": SRC / "落瓷" / "封面",
-        "cover_file": "luoci.png",
-        "date": datetime(2026, 1, 8),
-    },
-]
+DEFAULT_CONFIG = {
+    "mode": "local",
+    "local_dir": r"D:\新建文件夹 (2)",
+    "git_url": "https://gitee.com/luoguang/luzhiwan.git",
+    "git_branch": "master",
+    "cache_dir": ".source_cache"
+}
+
+
+def load_config():
+    """Load source_config.json, filling in defaults for missing keys."""
+    cfg = dict(DEFAULT_CONFIG)
+    if CONFIG_FILE.exists():
+        cfg.update(json.loads(CONFIG_FILE.read_text(encoding="utf-8")))
+    return cfg
+
+
+def resolve_source(cfg):
+    """Return the Path to novel sources, cloning/updating git if configured."""
+    if cfg["mode"] == "local":
+        path = Path(cfg["local_dir"]).expanduser()
+        if not path.is_dir():
+            sys.exit(f"Local source directory not found: {path}")
+        return path
+
+    if cfg["mode"] == "git":
+        cache = Path(cfg["cache_dir"]).expanduser()
+        if not cache.is_absolute():
+            cache = DST / cache
+        if (cache / ".git").exists():
+            print(f"Updating source repo in {cache} ...")
+            subprocess.run(["git", "-C", str(cache), "fetch", "--all"], check=True)
+            subprocess.run(
+                ["git", "-C", str(cache), "reset", "--hard", f"origin/{cfg['git_branch']}"],
+                check=True
+            )
+        else:
+            print(f"Cloning {cfg['git_url']} into {cache} ...")
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(
+                ["git", "clone", "--depth", "1", "-b", cfg["git_branch"],
+                 cfg["git_url"], str(cache)],
+                check=True
+            )
+        return cache
+
+    sys.exit(f"Unknown source mode: {cfg['mode']} (expected 'local' or 'git')")
+
+
+def build_novels(src):
+    return [
+        {
+            "name": "回声囚笼",
+            "type": "dir",
+            "chapters": src / "回声囚笼" / "分章",
+            "cover_dir": src / "回声囚笼" / "封面",
+            "cover_file": "echo-cage.png",
+            "date": datetime(2026, 4, 29),
+        },
+        {
+            "name": "金鱼还在",
+            "type": "dir",
+            "chapters": src / "金鱼还在" / "分章",
+            "cover_dir": src / "金鱼还在" / "封面",
+            "cover_file": "goldfish.png",
+            "date": datetime(2026, 3, 21),
+        },
+        {
+            "name": "无期之笼",
+            "type": "dir",
+            "chapters": src / "无期之笼" / "分章",
+            "cover_dir": src / "无期之笼" / "封面",
+            "cover_file": "wuqi-cage.png",
+            "date": datetime(2026, 2, 14),
+        },
+        {
+            "name": "落瓷",
+            "type": "single",
+            "chapters": src / "落瓷" / "落瓷_正文.txt",
+            "cover_dir": src / "落瓷" / "封面",
+            "cover_file": "luoci.png",
+            "date": datetime(2026, 1, 8),
+        },
+    ]
 
 CN_DIGITS = {"零": 0, "一": 1, "二": 2, "三": 3, "四": 4,
              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
@@ -133,11 +190,15 @@ def clear_generated():
 
 
 def main():
+    cfg = load_config()
+    src = resolve_source(cfg)
+    print(f"Source ({cfg['mode']}): {src}")
+
     clear_generated()
     COVERS.mkdir(parents=True, exist_ok=True)
     total = 0
 
-    for novel in NOVELS:
+    for novel in build_novels(src):
         category_dir = POSTS / novel["name"]
         category_dir.mkdir(parents=True, exist_ok=True)
 

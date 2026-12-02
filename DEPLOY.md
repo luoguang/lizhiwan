@@ -7,10 +7,11 @@
 | 项目 | 值 |
 |---|---|
 | 源码仓库 | https://gitee.com/luoguang/lizhiwan_post.git |
+| 小说源仓库 | https://gitee.com/luoguang/luzhiwan.git（通过 `source_config.json` 配置） |
 | 源码分支 | `master` / `main`（内容相同，`main` 额外包含 `public/`） |
 | 部署分支 | `main` |
 | 部署目录 | `/public` |
-| 访问地址 | https://luoguang.gitee.io/lizhiwan_post/ |
+| 访问地址 | https://luoguang.gitee.io/lizhiwan/ |
 
 ## 目录结构
 
@@ -40,7 +41,7 @@ butterfly/
    - **部署目录**：`/public`
    - **HTTPS**：勾选（如可用）
 4. 点击 **启动**，等待构建完成
-5. 访问 https://luoguang.gitee.io/lizhiwan_post/ 验证
+5. 访问 https://luoguang.gitee.io/lizhiwan/ 验证
 
 > 若 Gitee Pages 的「部署目录」不接受 `/public`，需要改用只含静态文件的独立分支方案：
 > 把 `public/` 内容提交到 `gh-pages` 分支根目录，并将部署分支改为 `gh-pages`。
@@ -74,26 +75,45 @@ git push origin main
 
 ## 关键配置说明
 
-### 子路径部署
+### 小说源文件来源
 
-站点部署在 `https://luoguang.gitee.io/lizhiwan_post/`，含子路径 `/lizhiwan_post/`，因此 `_config.yml` 中：
+`generate_posts.py` 从 `source_config.json` 读取来源设置，支持本地目录和 Git 仓库两种方式：
 
-```yaml
-url: https://luoguang.gitee.io/lizhiwan_post/
-root: /lizhiwan_post/
+```json
+{
+  "mode": "local",
+  "local_dir": "D:\\新建文件夹 (2)",
+  "git_url": "https://gitee.com/luoguang/luzhiwan.git",
+  "git_branch": "master",
+  "cache_dir": ".source_cache"
+}
 ```
 
-`root` 让 Hexo 生成的 CSS/JS/图片/文章链接都带 `/lizhiwan_post/` 前缀。**不要改成 `/`**，否则部署后静态资源全部 404。
+- **`mode: "local"`**：直接从 `local_dir` 读取四部小说的分章与封面
+- **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
+
+切换方式：修改 `mode` 后运行 `python build.py`。远程源适合在无本地小说的机器上构建；本地源适合日常写作时快速预览。缓存目录 `.source_cache/` 已加入 `.gitignore`，不会提交到仓库。
+
+### 子路径部署
+
+站点部署在 `https://luoguang.gitee.io/lizhiwan/`，含子路径 `/lizhiwan/`，因此 `_config.yml` 中：
+
+```yaml
+url: https://luoguang.gitee.io/lizhiwan/
+root: /lizhiwan/
+```
+
+`root` 让 Hexo 生成的 CSS/JS/图片/文章链接都带 `/lizhiwan/` 前缀。**不要改成 `/`**，否则部署后静态资源全部 404。
 
 对应地，`_config.butterfly.yml` 中注入的自定义样式使用绝对路径，也需带前缀：
 
 ```yaml
 inject:
   head:
-    - <link rel="stylesheet" href="/lizhiwan_post/css/mobile.css">
+    - <link rel="stylesheet" href="/lizhiwan/css/mobile.css">
 ```
 
-其他封面路径（正文 front matter 的 `cover:`、主题 `index_img`、`category_per_img`）保持写 `/images/covers/...` 即可——Hexo 的 `url_for` 会自动加上 `/lizhiwan_post/` 前缀。这也是为什么自定义 CSS 的 `<link>` 需要手写前缀（它不经过 `url_for`）。
+其他封面路径（正文 front matter 的 `cover:`、主题 `index_img`、`category_per_img`）保持写 `/images/covers/...` 即可——Hexo 的 `url_for` 会自动加上 `/lizhiwan/` 前缀。这也是为什么自定义 CSS 的 `<link>` 需要手写前缀（它不经过 `url_for`）。
 
 ### 封面文件
 
@@ -118,12 +138,12 @@ python build.py --serve
 hexo server -p 4000
 ```
 
-访问 http://localhost:4000/ 。注意本地预览时 root 为 `/lizhiwan_post/`，Hexo server 会自动处理。
+访问 http://localhost:4000/ 。注意本地预览时 root 为 `/lizhiwan/`，Hexo server 会自动处理。
 
 ## 常见问题
 
 **Q：部署后样式丢失 / CSS 404**
-A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan_post/` 前缀。重新 `python build.py` 并确保 Gitee Pages 部署目录为 `/public`。
+A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan/` 前缀。重新 `python build.py` 并确保 Gitee Pages 部署目录为 `/public`。
 
 **Q：Gitee Pages 更新后仍是旧内容**
 A：Gitee Pages 有缓存，需要在 Pages 页面手动点「更新」，并等待 1-2 分钟。浏览器可用 Ctrl+F5 强制刷新。
