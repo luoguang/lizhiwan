@@ -7,11 +7,12 @@
 | 项目 | 值 |
 |---|---|
 | 源码仓库 | https://gitee.com/luoguang/lizhiwan_post.git |
+| GitHub 仓库 | https://github.com/luoguang/lizhiwan.git |
 | 小说源仓库 | https://gitee.com/luoguang/luzhiwan.git（通过 `source_config.json` 配置） |
-| 源码分支 | `master` / `main`（内容相同，`main` 额外包含 `public/`） |
-| 部署分支 | `main` |
-| 部署目录 | `/public` |
-| 访问地址 | https://luoguang.gitee.io/lizhiwan/ |
+| 源码分支 | `main` |
+| Gitee 部署分支 / 目录 | `main` / `/public` |
+| GitHub 部署方式 | GitHub Actions（`.github/workflows/deploy.yml`） |
+| 访问地址 | https://luoguang.gitee.io/lizhiwan/ ｜ https://luoguang.github.io/lizhiwan/ |
 
 ## 目录结构
 
@@ -47,6 +48,24 @@ butterfly/
 > 把 `public/` 内容提交到 `gh-pages` 分支根目录，并将部署分支改为 `gh-pages`。
 > 出现样式丢失（CSS 404）时优先检查此项。
 
+## 部署到 GitHub Pages
+
+GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages 源为 **GitHub Actions**。推送 `main` 后工作流自动执行：
+
+1. 拉取 `main` 分支代码
+2. 克隆小说源仓库 `luzhiwan.git` 到 `.source_cache`，并把 `source_config.json` 的 `local_dir` 指向它（绕过本机路径）
+3. 运行 `generate_posts.py` 生成 67 篇文章
+4. `hexo clean && hexo generate` 构建
+5. 上传 `public/` 为 Pages 制品并部署
+
+查看进度：仓库 → **Actions** → **Deploy to GitHub Pages**。首次运行约需 2-4 分钟。
+
+手动触发：Actions 页面选该工作流 → **Run workflow**。
+
+访问地址：https://luoguang.github.io/lizhiwan/
+
+> GitHub Pages 分支部署的部署目录只能是 `/` 或 `/docs`，因此这里用 Actions 制品部署（`public/` 直接作为站点根目录），无需额外配置。
+
 ## 更新站点（日常流程）
 
 在**源目录内容变化**或**样式/配置调整**后，执行：
@@ -57,7 +76,7 @@ python build.py
 ```
 
 该脚本依次完成：
-1. `generate_posts.py`：从 `D:\新建文件夹 (2)` 读取小说源文本，重新生成 67 篇文章并复制封面
+1. `generate_posts.py`：按 `source_config.json` 读取小说源文本（本地目录或 Git 仓库），重新生成 67 篇文章并复制封面
    - 自动发现封面目录下任意文件名的图片
    - 落瓷按整本正文内的「第X章　标题」标记自动拆章
 2. `hexo clean`：清理旧的静态文件
@@ -68,7 +87,8 @@ python build.py
 ```bash
 git add -A
 git commit -m "更新站点内容"
-git push origin main
+git push origin main    # Gitee，需手动到 Pages 页面点「更新」
+git push github main    # GitHub，Actions 自动构建并部署
 ```
 
 最后到 Gitee Pages 页面点击 **更新**（Gitee Pages 不会自动同步仓库变更）。
