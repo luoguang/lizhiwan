@@ -36,6 +36,9 @@ def main():
     run([HEXO, "clean"])
     run([HEXO, "generate"])
 
+    # Disable Jekyll processing on GitHub Pages
+    (ROOT / "public" / ".nojekyll").write_text("", encoding="utf-8")
+
     print("\n✅ Build complete. Output: public/")
     if args.serve:
         print("Starting preview server at http://localhost:4000/ (Ctrl+C to stop)")
