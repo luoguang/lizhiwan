@@ -24,6 +24,7 @@ butterfly/
 │   ├── css/mobile.css     # 移动端阅读样式
 │   ├── css/continue-reading.css  # 继续阅读入口样式
 │   ├── js/continue-reading.js    # 继续阅读进度记录脚本
+│   ├── avatar/            # 360° 人像查看器（独立 HTML 页面）
 │   └── categories|tags/   # 分类、标签页
 ├── themes/butterfly/      # Butterfly 5.7.2 主题源码
 ├── public/                # hexo generate 生成的静态站点（部署内容）
