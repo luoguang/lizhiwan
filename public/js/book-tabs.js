@@ -12,7 +12,37 @@
     return (bytes / 1024 / 1024).toFixed(1) + ' MB';
   }
 
-  function createDownloadPanel(book, count, url) {
+  function countChapters(list) {
+    var current = list.querySelectorAll('.article-sort-item:not(.year)').length;
+    var currentPath = window.location.pathname;
+    var urls = [];
+    var seen = {};
+
+    document.querySelectorAll('.pagination a').forEach(function (link) {
+      var text = link.textContent.trim();
+      if (!/^\d+$/.test(text)) return;
+      var path = new URL(link.href, window.location.origin).pathname;
+      if (path === currentPath || seen[path]) return;
+      seen[path] = true;
+      urls.push(path);
+    });
+
+    if (!urls.length) return Promise.resolve(current);
+
+    return Promise.all(urls.map(function (path) {
+      return fetch(path)
+        .then(function (response) { return response.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          return doc.querySelectorAll('#category .article-sort-item:not(.year)').length;
+        })
+        .catch(function () { return 0; });
+    })).then(function (counts) {
+      return current + counts.reduce(function (sum, value) { return sum + value; }, 0);
+    });
+  }
+
+  function createDownloadPanel(book, list, url) {
     var panel = document.createElement('div');
     panel.className = 'book-tab-panel book-download-panel';
     panel.hidden = true;
@@ -26,7 +56,7 @@
 
     var meta = document.createElement('div');
     meta.className = 'book-download-meta';
-    meta.textContent = '共 ' + count + ' 章 · TXT · UTF-8';
+    meta.textContent = 'TXT · UTF-8';
 
     var link = document.createElement('a');
     link.className = 'book-download-btn';
@@ -39,12 +69,15 @@
     panel.appendChild(meta);
     panel.appendChild(link);
 
-    fetch(url, { method: 'HEAD' })
-      .then(function (response) {
-        var size = formatSize(Number(response.headers.get('content-length')));
-        if (size) meta.textContent = '共 ' + count + ' 章 · ' + size + ' · TXT';
-      })
-      .catch(function () { /* size is optional */ });
+    Promise.all([
+      countChapters(list),
+      fetch(url, { method: 'HEAD' })
+        .then(function (response) { return Number(response.headers.get('content-length')) || 0; })
+        .catch(function () { return 0; })
+    ]).then(function (result) {
+      var size = formatSize(result[1]);
+      meta.textContent = '共 ' + result[0] + ' 章' + (size ? ' · ' + size : '') + ' · TXT';
+    });
 
     return panel;
   }
@@ -60,7 +93,6 @@
     var book = titleEl ? titleEl.textContent.trim() : '';
     if (!book) return;
 
-    var count = list.querySelectorAll('.article-sort-item:not(.year)').length;
     var url = ROOT + 'downloads/' + encodeURIComponent(book) + '.txt';
 
     var tabs = document.createElement('div');
@@ -84,7 +116,7 @@
     tabs.appendChild(chapterTab);
     tabs.appendChild(downloadTab);
 
-    var panel = createDownloadPanel(book, count, url);
+    var panel = createDownloadPanel(book, list, url);
     list.parentNode.insertBefore(tabs, list);
     list.parentNode.insertBefore(panel, list.nextSibling);
 
