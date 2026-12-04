@@ -17,6 +17,26 @@
   display: none !important;
 }
 
+/* 分类/归档/标签页：只保留蓝色导航栏 */
+#page-header.not-home-page {
+  height: 60px !important;
+  min-height: 0 !important;
+  background-color: #49b1f5 !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .12);
+}
+
+#page-header.not-home-page #page-site-info {
+  display: none !important;
+}
+
+#page-header.not-home-page #nav {
+  height: 60px;
+  line-height: 60px;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
 /* 导航在所有页面都保持蓝色 */
 #nav,
 #page-header.nav-fixed #nav {
