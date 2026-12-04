@@ -258,3 +258,64 @@
   background: var(--card-bg, #1f1f1f);
   box-shadow: 0 2px 12px rgba(0, 0, 0, .3);
 }
+
+/* ---------- 桌面端隐藏右侧边栏，正文居中 ---------- */
+@media screen and (min-width: 901px) {
+  #content-inner.layout {
+    justify-content: center;
+  }
+
+  #content-inner.layout > .aside-content {
+    display: none !important;
+  }
+
+  #content-inner.layout > div:first-child {
+    width: 80%;
+  }
+
+  /* 侧栏已隐藏，单双栏切换按钮不再有用 */
+  #hide-aside-btn {
+    display: none !important;
+  }
+}
+
+/* ---------- 返回上一页按钮 ---------- */
+#back-button {
+  position: fixed;
+  left: 18px;
+  bottom: 90px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #49b1f5;
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(73, 177, 245, .4);
+  transition: transform .2s, box-shadow .2s;
+}
+
+#back-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(73, 177, 245, .55);
+}
+
+#back-button:active {
+  transform: translateY(0);
+}
+
+@media screen and (max-width: 768px) {
+  #back-button {
+    left: 12px;
+    bottom: 76px;
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+}

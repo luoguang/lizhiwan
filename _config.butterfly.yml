@@ -1078,6 +1078,7 @@ inject:
     - <link rel="stylesheet" href="/lizhiwan/css/xhs-style.css">
   bottom:
     - <script src="/lizhiwan/js/continue-reading.js"></script>
+    - <script src="/lizhiwan/js/back-button.js"></script>
 
 # CDN Settings
 # Don't modify the following settings unless you know how they work
