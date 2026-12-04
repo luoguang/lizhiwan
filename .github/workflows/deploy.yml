@@ -30,21 +30,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Fetch novel source
-        run: |
-          git clone --depth 1 https://gitee.com/luoguang/luzhiwan.git .source_cache
-          python3 - <<'EOF'
-          import json, pathlib
-          p = pathlib.Path("source_config.json")
-          cfg = json.loads(p.read_text(encoding="utf-8"))
-          cfg["mode"] = "local"
-          cfg["local_dir"] = str(pathlib.Path(".source_cache").resolve())
-          p.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-          EOF
-
-      - name: Generate posts
-        run: python3 generate_posts.py
-
       - name: Build site
         run: |
           npx hexo clean
