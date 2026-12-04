@@ -65,6 +65,12 @@
   display: none !important;
 }
 
+/* 隐藏站点信息卡和公告卡 */
+#aside-content .card-info,
+#aside-content .card-announcement {
+  display: none !important;
+}
+
 #recent-posts .recent-post-items {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
