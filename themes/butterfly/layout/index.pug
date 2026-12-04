@@ -1,5 +1,20 @@
 extends includes/layout.pug
 
 block content
-  include ./includes/mixins/indexPostUI.pug
-  +indexPostUI
+  #recent-posts.recent-posts.nc
+    .recent-post-items.book-groups
+      - var order = ['回声囚笼', '金鱼还在', '无期之笼', '落瓷']
+      - var allCats = site.categories.data
+      - var cats = order.map(function (name) { return allCats.find(function (cat) { return cat.name === name; }) }).filter(Boolean)
+      each cat in cats
+        - var posts = cat.posts.sort('date', -1).data
+        - var cover = posts.length > 0 && posts[0].cover ? posts[0].cover : '/images/covers/echo-cage.png'
+        .recent-post-item.book-group
+          .post_cover
+            a(href=url_for(cat.path) title=cat.name)
+              img.post-bg(src=url_for(cover) alt=cat.name)
+          .recent-post-info
+            a.article-title(href=url_for(cat.path) title=cat.name)= cat.name
+            .article-meta-wrap
+              span.book-count= posts.length + ' 章'
+              a.book-hint(href=url_for(cat.path)) 进入采集具体章节 →

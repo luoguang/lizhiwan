@@ -4,12 +4,12 @@
    - 手机 2 列 / 平板 3 列 / 桌面 4 列
    ============================================================ */
 
-/* ---------- 首页去掉大横幅，只保留导航栏 ---------- */
+/* ---------- 顶栏：首页去掉大横幅，导航统一蓝色 ---------- */
 #page-header.full_page {
   height: 60px !important;
   min-height: 0 !important;
-  background-color: var(--card-bg, #fff) !important;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, .08);
+  background-color: #49b1f5 !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .12);
 }
 
 #page-header.full_page #site-info,
@@ -17,22 +17,27 @@
   display: none !important;
 }
 
-/* 导航栏固定在压缩后的顶栏内，并改用主题正文色 */
+/* 导航在所有页面都保持蓝色 */
+#nav,
+#page-header.nav-fixed #nav {
+  background: #49b1f5 !important;
+}
+
 #page-header.full_page #nav {
   height: 60px;
   line-height: 60px;
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
-  background: transparent !important;
 }
 
-#page-header.full_page #nav a,
-#page-header.full_page #nav span.site-page,
-#page-header.full_page #nav #blog-info,
-#page-header.full_page #nav #toggle-menu {
-  color: var(--font-color) !important;
-  text-shadow: none !important;
+#nav a,
+#nav span.site-page,
+#nav #blog-info,
+#nav .site-name,
+#nav #toggle-menu {
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
 }
 
 #recent-posts .recent-post-items {
@@ -137,6 +142,36 @@
   background: rgba(255, 78, 106, .1);
   color: #ff4e6a !important;
   font-size: .9em;
+}
+
+/* 首页书籍分组卡片 */
+#recent-posts .recent-post-item.book-group > .recent-post-info {
+  padding: 12px 14px 14px !important;
+}
+
+#recent-posts .book-group > .recent-post-info > .article-title {
+  font-size: 1.08em !important;
+}
+
+#recent-posts .book-group .book-count {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(73, 177, 245, .12);
+  color: #49b1f5 !important;
+  font-size: .9em;
+}
+
+#recent-posts .book-group .book-hint {
+  display: block;
+  margin-top: 8px;
+  color: #888;
+  font-size: .9em;
+  text-decoration: none;
+}
+
+#recent-posts .book-group .book-hint:hover {
+  color: #49b1f5;
 }
 
 /* 深色模式 */
