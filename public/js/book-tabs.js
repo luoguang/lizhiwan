@@ -6,12 +6,6 @@
 
   var ROOT = '/lizhiwan/';
 
-  function formatSize(bytes) {
-    if (!bytes) return '';
-    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
-    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
-  }
-
   function countChapters(list) {
     var current = list.querySelectorAll('.article-sort-item:not(.year)').length;
     var currentPath = window.location.pathname;
@@ -69,14 +63,8 @@
     panel.appendChild(meta);
     panel.appendChild(link);
 
-    Promise.all([
-      countChapters(list),
-      fetch(url, { method: 'HEAD' })
-        .then(function (response) { return Number(response.headers.get('content-length')) || 0; })
-        .catch(function () { return 0; })
-    ]).then(function (result) {
-      var size = formatSize(result[1]);
-      meta.textContent = '共 ' + result[0] + ' 章' + (size ? ' · ' + size : '') + ' · TXT';
+    countChapters(list).then(function (count) {
+      meta.textContent = '共 ' + count + ' 章 · TXT · UTF-8';
     });
 
     return panel;
