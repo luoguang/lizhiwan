@@ -221,6 +221,7 @@
   text-align: justify;
   text-justify: inter-ideograph;
   word-break: break-word;
+  text-indent: 0;
 }
 
 /* 卷名/小节名：居中、不缩进、弱化 */

@@ -38,11 +38,7 @@
     text-align: justify;
     text-justify: inter-ideograph;
     word-break: break-word;
-  }
-
-  /* 首行缩进两字符，符合中文小说阅读习惯 */
-  #article-container.post-content > p {
-    text-indent: 2em;
+    text-indent: 0;
   }
 
   /* 分隔线（章节内场景切换）更克制 */
