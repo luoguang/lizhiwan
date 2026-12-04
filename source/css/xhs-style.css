@@ -1,0 +1,115 @@
+/* ============================================================
+   小红书风格瀑布流卡片（index_layout: 4，纯 CSS 实现）
+   - 圆角卡片、封面在上、信息在下
+   - 手机 2 列 / 平板 3 列 / 桌面 4 列
+   ============================================================ */
+
+#recent-posts .recent-post-items {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media screen and (min-width: 768px) {
+  #recent-posts .recent-post-items {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  #recent-posts .recent-post-items {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+}
+
+#recent-posts .recent-post-item {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  margin-bottom: 0 !important;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card-bg, #fff);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
+  transition: transform .2s, box-shadow .2s;
+}
+
+#recent-posts .recent-post-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .14);
+}
+
+/* 封面：3:4 竖版比例，类似小红书 */
+#recent-posts .recent-post-item .post_cover {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+
+#recent-posts .recent-post-item .post_cover a,
+#recent-posts .recent-post-item .post_cover img.post-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#recent-posts .recent-post-item .post_cover img.post-bg {
+  object-fit: cover;
+  transition: transform .35s;
+}
+
+#recent-posts .recent-post-item:hover .post_cover img.post-bg {
+  transform: scale(1.05);
+}
+
+/* 信息区 */
+#recent-posts .recent-post-item > .recent-post-info {
+  width: 100% !important;
+  padding: 10px 12px 12px !important;
+}
+
+#recent-posts .recent-post-item > .recent-post-info > .article-title {
+  font-size: 1em !important;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+}
+
+/* 摘要 2 行 */
+#recent-posts .recent-post-item > .recent-post-info > .article-content,
+#recent-posts .recent-post-item > .recent-post-info > .content {
+  -webkit-line-clamp: 2 !important;
+  font-size: .85em !important;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+/* 元信息精简：只保留分类 */
+#recent-posts .article-meta-wrap {
+  font-size: .75em !important;
+  margin: 6px 0 0 !important;
+}
+
+#recent-posts .article-meta-wrap .post-meta-date,
+#recent-posts .article-meta-wrap .article-meta-separator {
+  display: none !important;
+}
+
+#recent-posts .article-meta__categories {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(255, 78, 106, .1);
+  color: #ff4e6a !important;
+  font-size: .9em;
+}
+
+/* 深色模式 */
+[data-theme="dark"] #recent-posts .recent-post-item {
+  background: var(--card-bg, #1f1f1f);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .3);
+}

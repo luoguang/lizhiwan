@@ -22,6 +22,7 @@ butterfly/
 │   ├── _posts/            # 67 篇文章（4 部小说，按章节命名）
 │   ├── images/covers/     # 4 张封面（脚本自动生成）
 │   ├── css/mobile.css     # 移动端阅读样式
+│   ├── css/xhs-style.css  # 小红书风格瀑布流卡片
 │   ├── css/continue-reading.css  # 继续阅读入口样式
 │   ├── js/continue-reading.js    # 继续阅读进度记录脚本
 │   ├── avatar/            # 360° 人像查看器（独立 HTML 页面）

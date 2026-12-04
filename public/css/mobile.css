@@ -20,33 +20,7 @@
     font-size: .95em !important;
   }
 
-  /* ---------- 2. 文章卡片：更紧凑，一屏看到更多章节 ---------- */
-  .recent-post-item {
-    margin-bottom: 14px !important;
-  }
-
-  .recent-post-item .post_cover {
-    height: 170px !important;
-  }
-
-  .recent-post-item > .recent-post-info {
-    padding: 14px 16px 18px !important;
-  }
-
-  .recent-post-item > .recent-post-info > .article-title {
-    font-size: 1.2em !important;
-    -webkit-line-clamp: 1;
-  }
-
-  /* 摘要在手机上改为 2 行，避免刷屏 */
-  .recent-post-item > .recent-post-info > .article-content {
-    -webkit-line-clamp: 2 !important;
-    font-size: .92em;
-  }
-
-  .article-meta-wrap {
-    font-size: .82em !important;
-  }
+  /* 文章卡片样式由 xhs-style.css 控制（瀑布流布局） */
 
   /* ---------- 3. 正文阅读：字号、行距、段距 ---------- */
   #article-container.post-content {
