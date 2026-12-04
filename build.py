@@ -33,6 +33,8 @@ def main():
     if not args.no_regen:
         run([sys.executable, ROOT / "generate_posts.py"])
 
+    run([sys.executable, ROOT / "generate_txt.py"])
+
     run([HEXO, "clean"])
     run([HEXO, "generate"])
 

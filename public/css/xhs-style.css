@@ -319,3 +319,83 @@
     font-size: 16px;
   }
 }
+
+/* ---------- 书籍页 tab：目录 / 下载 TXT ---------- */
+.book-tabs {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 0 20px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(73, 177, 245, .1);
+}
+
+.book-tab {
+  padding: 7px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+
+.book-tab.active {
+  background: #fff;
+  color: #49b1f5;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+[data-theme="dark"] .book-tab.active {
+  background: #2b2b2b;
+}
+
+.book-tab-panel[hidden],
+.article-sort[hidden] {
+  display: none !important;
+}
+
+.book-download-panel {
+  padding: 28px 20px;
+  border: 1px dashed rgba(73, 177, 245, .5);
+  border-radius: 16px;
+  background: rgba(73, 177, 245, .04);
+  text-align: center;
+}
+
+.book-download-panel .fa-file-arrow-down {
+  color: #49b1f5;
+  font-size: 34px;
+}
+
+.book-download-title {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.book-download-meta {
+  margin-top: 6px;
+  color: #888;
+  font-size: 13px;
+}
+
+.book-download-btn {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: #49b1f5;
+  color: #fff !important;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(73, 177, 245, .35);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.book-download-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(73, 177, 245, .5);
+}
