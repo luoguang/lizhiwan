@@ -4,6 +4,37 @@
    - 手机 2 列 / 平板 3 列 / 桌面 4 列
    ============================================================ */
 
+/* ---------- 首页去掉大横幅，只保留导航栏 ---------- */
+#page-header.full_page {
+  height: 60px !important;
+  min-height: 0 !important;
+  background-color: var(--card-bg, #fff) !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .08);
+}
+
+#page-header.full_page #site-info,
+#page-header.full_page #scroll-down {
+  display: none !important;
+}
+
+/* 导航栏固定在压缩后的顶栏内，并改用主题正文色 */
+#page-header.full_page #nav {
+  height: 60px;
+  line-height: 60px;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  background: transparent !important;
+}
+
+#page-header.full_page #nav a,
+#page-header.full_page #nav span.site-page,
+#page-header.full_page #nav #blog-info,
+#page-header.full_page #nav #toggle-menu {
+  color: var(--font-color) !important;
+  text-shadow: none !important;
+}
+
 #recent-posts .recent-post-items {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
