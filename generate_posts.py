@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta
+from typing import Literal, TypedDict
 
 DST = Path(__file__).resolve().parent
 POSTS = DST / "source" / "_posts"
@@ -70,7 +71,16 @@ def resolve_source(cfg):
     sys.exit(f"Unknown source mode: {cfg['mode']} (expected 'local' or 'git')")
 
 
-def build_novels(src):
+class Novel(TypedDict):
+    name: str
+    type: Literal["dir", "single"]
+    chapters: Path
+    cover_dir: Path
+    cover_file: str
+    date: datetime
+
+
+def build_novels(src: Path) -> list[Novel]:
     return [
         {
             "name": "回声囚笼",
