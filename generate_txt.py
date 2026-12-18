@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 POSTS = ROOT / "source" / "_posts"
 OUT = ROOT / "source" / "downloads"
 
-BOOKS = ["回声囚笼", "金鱼还在", "无期之笼", "落瓷"]
+BOOKS = ["温柔予你", "回声囚笼", "金鱼还在", "漫长的失踪", "碎瓷无声"]
 
 FRONT_MATTER_RE = re.compile(r"^---\n(.*?)\n---\n?", re.S)
 TAG_RE = re.compile(r"<[^>]+>")
@@ -49,6 +49,9 @@ def main():
         sys.exit(f"Posts directory not found: {POSTS}")
 
     OUT.mkdir(parents=True, exist_ok=True)
+    # Remove stale downloads so renamed/removed books leave no old files behind.
+    for old in OUT.glob("*.txt"):
+        old.unlink()
     total = 0
 
     for book in BOOKS:

@@ -5,7 +5,7 @@
   'use strict';
 
   var KEY = 'lizhiwan_reading_progress';
-  var NOVELS = ['回声囚笼', '金鱼还在', '无期之笼', '落瓷'];
+  var NOVELS = ['温柔予你', '回声囚笼', '金鱼还在', '漫长的失踪', '碎瓷无声'];
 
   function load() {
     try {

@@ -1,5 +1,5 @@
 /* ============================================================
-   继续阅读 · 浮动入口样式
+   继续阅读 · 浮动入口样式（小红书风格）
    ============================================================ */
 
 #continue-reading {
@@ -15,17 +15,18 @@
   align-items: center;
   gap: 8px;
   padding: 11px 16px;
-  border-radius: 24px;
-  background: #49b1f5;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff3b56, #ff2442);
   color: #fff;
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(73, 177, 245, .4);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(255, 36, 66, .38);
   transition: transform .2s, box-shadow .2s;
 }
 
 #continue-reading .cr-fab:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(73, 177, 245, .55);
+  box-shadow: 0 6px 20px rgba(255, 36, 66, .5);
 }
 
 #continue-reading .cr-fab i {
@@ -33,7 +34,7 @@
 }
 
 #continue-reading .cr-label {
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -44,9 +45,10 @@
   min-width: 230px;
   max-width: 300px;
   padding: 8px 0;
-  border-radius: 12px;
-  background: var(--card-bg, #fff);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .15);
+  border-radius: 16px;
+  background: var(--xhs-card, #fff);
+  border: 1px solid var(--xhs-border, #eee);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
   opacity: 0;
   visibility: hidden;
   transform: translateY(6px);
@@ -62,24 +64,24 @@
 #continue-reading .cr-head {
   padding: 6px 16px 8px;
   font-size: 12px;
-  color: var(--card-meta, #888);
-  border-bottom: 1px solid var(--hr-border, #eee);
+  color: var(--xhs-text-3, #999);
+  border-bottom: 1px solid var(--xhs-border, #eee);
 }
 
 #continue-reading .cr-item {
   display: block;
   padding: 9px 16px;
-  color: var(--text-color, #333);
+  color: var(--xhs-text, #222);
   text-decoration: none;
   transition: background .15s;
 }
 
 #continue-reading .cr-item:hover {
-  background: rgba(73, 177, 245, .08);
+  background: var(--xhs-red-soft, rgba(255, 36, 66, .06));
 }
 
 #continue-reading .cr-item.cr-latest {
-  border-left: 3px solid #49b1f5;
+  border-left: 3px solid var(--xhs-red, #ff2442);
 }
 
 #continue-reading .cr-novel {
@@ -92,7 +94,7 @@
   display: block;
   margin-top: 2px;
   font-size: 12px;
-  color: var(--card-meta, #888);
+  color: var(--xhs-text-3, #999);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

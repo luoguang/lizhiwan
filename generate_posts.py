@@ -83,6 +83,14 @@ class Novel(TypedDict):
 def build_novels(src: Path) -> list[Novel]:
     return [
         {
+            "name": "温柔予你",
+            "type": "dir",
+            "chapters": src / "温柔予你" / "分章",
+            "cover_dir": src / "温柔予你" / "封面",
+            "cover_file": "wenrou.png",
+            "date": datetime(2026, 6, 1),
+        },
+        {
             "name": "回声囚笼",
             "type": "dir",
             "chapters": src / "回声囚笼" / "分章",
@@ -99,19 +107,19 @@ def build_novels(src: Path) -> list[Novel]:
             "date": datetime(2026, 3, 21),
         },
         {
-            "name": "无期之笼",
+            "name": "漫长的失踪",
             "type": "dir",
-            "chapters": src / "无期之笼" / "分章",
-            "cover_dir": src / "无期之笼" / "封面",
-            "cover_file": "wuqi-cage.png",
+            "chapters": src / "漫长的失踪" / "分章",
+            "cover_dir": src / "漫长的失踪" / "封面",
+            "cover_file": "manchang.png",
             "date": datetime(2026, 2, 14),
         },
         {
-            "name": "落瓷",
-            "type": "single",
-            "chapters": src / "落瓷" / "落瓷_正文.txt",
-            "cover_dir": src / "落瓷" / "封面",
-            "cover_file": "luoci.png",
+            "name": "碎瓷无声",
+            "type": "dir",
+            "chapters": src / "碎瓷无声" / "分章",
+            "cover_dir": src / "碎瓷无声" / "封面",
+            "cover_file": "suici.png",
             "date": datetime(2026, 1, 8),
         },
     ]
@@ -127,6 +135,9 @@ def find_cover(cover_dir: Path) -> Path:
     images = [f for ext in IMAGE_EXTS for f in cover_dir.glob(ext)]
     if not images:
         raise FileNotFoundError(f"No cover image found in {cover_dir}")
+    final = [f for f in images if "定稿" in f.stem]
+    if final:
+        return max(final, key=lambda f: f.stat().st_mtime)
     # Prefer the newest file when several images exist
     return max(images, key=lambda f: f.stat().st_mtime)
 
@@ -147,6 +158,20 @@ def clean(text: str) -> str:
     """Normalize line endings and strip trailing whitespace per line."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     return "\n".join(line.rstrip() for line in text.split("\n")).strip()
+
+
+SCENE_BREAK_RE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
+
+
+def to_markdown(body: str) -> str:
+    """Isolate scene-break lines so Markdown renders them as <hr>, not headings."""
+    out: list[str] = []
+    for line in body.split("\n"):
+        if SCENE_BREAK_RE.match(line):
+            out.extend(["", "---", ""])
+        else:
+            out.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
 def read_dir(path: Path):
@@ -243,7 +268,7 @@ def main():
             )
 
             (category_dir / f"{stem}.md").write_text(
-                front_matter + body + "\n", encoding="utf-8"
+                front_matter + to_markdown(body) + "\n", encoding="utf-8"
             )
             total += 1
 

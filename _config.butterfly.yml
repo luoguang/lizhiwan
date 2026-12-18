@@ -1080,6 +1080,7 @@ inject:
     - <script src="/lizhiwan/js/continue-reading.js"></script>
     - <script src="/lizhiwan/js/back-button.js"></script>
     - <script src="/lizhiwan/js/book-tabs.js"></script>
+    - <script src="/lizhiwan/js/xhs-ui.js"></script>
 
 # CDN Settings
 # Don't modify the following settings unless you know how they work

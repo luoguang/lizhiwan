@@ -1,5 +1,5 @@
 /* ============================================================
-   书籍页 tab：目录 / 下载 TXT
+   书籍页：小红书风格合集头部 + 目录 / 下载 TXT tab
    ============================================================ */
 (function () {
   'use strict';
@@ -36,7 +36,57 @@
     });
   }
 
-  function createDownloadPanel(book, list, url) {
+  function createHero(book, list) {
+    var hero = document.createElement('div');
+    hero.className = 'xhs-book-hero';
+
+    var cover = document.createElement('div');
+    cover.className = 'xhs-book-cover';
+    var img = list.querySelector('.article-sort-item-img img');
+    if (img) {
+      var copy = document.createElement('img');
+      copy.src = img.getAttribute('src') || img.src;
+      copy.alt = book;
+      cover.appendChild(copy);
+    }
+
+    var info = document.createElement('div');
+    info.className = 'xhs-book-info';
+
+    var name = document.createElement('h2');
+    name.className = 'xhs-book-name';
+    name.textContent = book;
+
+    var meta = document.createElement('div');
+    meta.className = 'xhs-book-meta';
+
+    var count = document.createElement('span');
+    count.className = 'xhs-book-count';
+    count.innerHTML = '<i class="fas fa-book-open"></i>';
+    var countText = document.createElement('span');
+    countText.textContent = '读取章节…';
+    count.appendChild(countText);
+
+    var tag = document.createElement('span');
+    tag.textContent = 'TXT 可下载';
+
+    meta.appendChild(count);
+    meta.appendChild(tag);
+
+    var desc = document.createElement('p');
+    desc.className = 'xhs-book-desc';
+    desc.textContent = '点击章节开始阅读，支持整本下载。';
+
+    info.appendChild(name);
+    info.appendChild(meta);
+    info.appendChild(desc);
+    hero.appendChild(cover);
+    hero.appendChild(info);
+
+    return { el: hero, countText: countText };
+  }
+
+  function createDownloadPanel(book, url) {
     var panel = document.createElement('div');
     panel.className = 'book-tab-panel book-download-panel';
     panel.hidden = true;
@@ -63,11 +113,7 @@
     panel.appendChild(meta);
     panel.appendChild(link);
 
-    countChapters(list).then(function (count) {
-      meta.textContent = '共 ' + count + ' 章 · TXT · UTF-8';
-    });
-
-    return panel;
+    return { el: panel, meta: meta };
   }
 
   function init() {
@@ -82,6 +128,9 @@
     if (!book) return;
 
     var url = ROOT + 'downloads/' + encodeURIComponent(book) + '.txt';
+
+    var hero = createHero(book, list);
+    category.insertBefore(hero.el, category.firstChild);
 
     var tabs = document.createElement('div');
     tabs.className = 'book-tabs';
@@ -104,9 +153,14 @@
     tabs.appendChild(chapterTab);
     tabs.appendChild(downloadTab);
 
-    var panel = createDownloadPanel(book, list, url);
+    var panel = createDownloadPanel(book, url);
     list.parentNode.insertBefore(tabs, list);
-    list.parentNode.insertBefore(panel, list.nextSibling);
+    list.parentNode.insertBefore(panel.el, list.nextSibling);
+
+    countChapters(list).then(function (count) {
+      hero.countText.textContent = '共 ' + count + ' 章';
+      panel.meta.textContent = '共 ' + count + ' 章 · TXT · UTF-8';
+    });
 
     function select(tab) {
       var isDownload = tab === downloadTab;
@@ -116,7 +170,7 @@
       chapterTab.setAttribute('aria-selected', String(!isDownload));
       downloadTab.setAttribute('aria-selected', String(isDownload));
       list.hidden = isDownload;
-      panel.hidden = !isDownload;
+      panel.el.hidden = !isDownload;
     }
 
     chapterTab.addEventListener('click', function () { select(chapterTab); });

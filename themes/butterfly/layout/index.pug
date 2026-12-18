@@ -2,8 +2,11 @@ extends includes/layout.pug
 
 block content
   #recent-posts.recent-posts.nc
+    .xhs-feed-head
+      .xhs-feed-title 发现好书
+      .xhs-feed-sub 5 部作品 · 点击封面进入合集
     .recent-post-items.book-groups
-      - var order = ['回声囚笼', '金鱼还在', '无期之笼', '落瓷']
+      - var order = ['温柔予你', '回声囚笼', '金鱼还在', '漫长的失踪', '碎瓷无声']
       - var allCats = site.categories.data
       - var cats = order.map(function (name) { return allCats.find(function (cat) { return cat.name === name; }) }).filter(Boolean)
       each cat in cats
@@ -15,6 +18,8 @@ block content
               img.post-bg(src=url_for(cover) alt=cat.name)
           .recent-post-info
             a.article-title(href=url_for(cat.path) title=cat.name)= cat.name
-            .article-meta-wrap
+            .xhs-card-meta
+              span.xhs-author
+                span.xhs-avatar= cat.name.slice(0, 1)
+                span.xhs-author-name 合集
               span.book-count= posts.length + ' 章'
-              a.book-hint(href=url_for(cat.path)) 进入采集具体章节 →
