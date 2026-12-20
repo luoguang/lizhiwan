@@ -70,12 +70,12 @@
       results.removeAttribute('data-hide');
     }
 
-    function makeLink(item, titleText, countText) {
+    function makeLink(item, titleText, countText, withCategory) {
       var link = document.createElement('a');
       link.className = 'xhs-search-item';
       link.href = hrefFor(item);
 
-      if (item.category) {
+      if (withCategory !== false && item.category) {
         var cat = document.createElement('span');
         cat.className = 'xhs-search-cat';
         cat.textContent = item.category;
@@ -116,7 +116,7 @@
       }
 
       books.forEach(function (book) {
-        results.appendChild(makeLink(book, book.category, '共 ' + book.count + ' 章'));
+        results.appendChild(makeLink(book, book.category, '共 ' + book.count + ' 章', false));
       });
     }
 

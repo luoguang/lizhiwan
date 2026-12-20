@@ -18,10 +18,10 @@ nav:
   fixed: false
 
 menu:
-  Home: / || fas fa-home
-  Archives: /archives/ || fas fa-archive
-  Categories: /categories/ || fas fa-list
-  Tags: /tags/ || fas fa-tags
+  首页: / || fas fa-home
+  归档: /archives/ || fas fa-archive
+  分类: /categories/ || fas fa-list
+  标签: /tags/ || fas fa-tags
 
 # --------------------------------------
 # Code Blocks Settings
