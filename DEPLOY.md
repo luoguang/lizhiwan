@@ -16,20 +16,21 @@
 
 ## 工程路径约定
 
-两个工程目录同级、相对位置固定，整体移动后无需改配置：
+`lzw_cmd` 为父工程，管理同级两个子工程；相对位置固定，整体移动后无需改配置。完整说明见父工程 `README.md`：
 
 ```
-D:\code\luzhiwan\                 # 总控目录
-├── tools\                        # 总控脚本目录
-│   ├── 一键拉取.bat / pull.py    # 拉取/克隆两个工程 + 自动生成站点
-│   ├── 一键生成.bat / gen.py     # 封面生成+提交，转换/拆章/生成+提交
-│   └── 一键推送.bat / push.py    # 提交并推送总控/写作/站点三个工程
-├── lzw\                          # 写作工程（原稿）
+D:\code\luzhiwan\                 # lzw_cmd 父工程
+├── 一键生成.bat                  # 双击：干净环境一键式运行（小白模式）
+├── 一键拉取.bat                  # pull / clone 两个子工程 + 生成站点
+├── 一键推送.bat                  # commit + push 三个工程
+├── README.md                     # 父工程详细文档
+├── tools\pull.py / gen.py / push.py
+├── lzw\                          # 子工程：写作工程（原稿）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
-└── lzw_page\                     # 站点发布工程（本目录）
+└── lzw_page\                     # 子工程：站点发布工程（本目录）
     ├── build.bat / build.py      # 分章 → 同步 → 生成
     ├── tools\启动工具.bat        # 桌面面板入口
-    └── tools\deploy.py           # 主发布入口（体检 → 构建 → 提交 → 双端推送）
+    └── tools\deploy.py           # 主发布入口（体检 → 构建 → commit → 双端 push）
 ```
 
 主发布链路路径：`..\lzw`（原稿，由 `source_config.json:local_dir` 指定）→ `build.py`（调用写作工程分章脚本、生成 `source/_posts` 与 `public/`）→ `tools\deploy.py`（提交并推送 `origin` / `github`）。所有脚本以自身位置定位项目根，不依赖当前工作目录。
@@ -101,17 +102,18 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**总控入口（先同步远端）**：双击 `..\tools\一键拉取.bat`（`..\tools\pull.py`），对同级两个工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只拉取/克隆不生成。
+**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
 
-**一键生成**：双击 `..\tools\一键生成.bat`（`..\tools\gen.py`），完整流程 6 步：
-1. **前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（有仓库 pull、无仓库 clone）；两个工程齐全先走 `push.py --no-build`（一键推送已有改动，不重复构建）
-2. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
-3. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
-4. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
-5. **提交两个仓库代码**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才提交
-6. **推送 page**：`lzw_page` 推送 `origin main` 与 `github main`（Gitee Pages 需手动点「更新」）
+**一键生成（小白模式）**：双击 `..\一键生成.bat`（`..\tools\gen.py`），干净环境也能一键式运行，完整流程 7 步：
+1. **环境自检**：检查 `git` / `node` / `npm`，缺失时打印安装链接并中止
+2. **子工程前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（pull / clone）；两个工程齐全先走 `push.py --no-build`（push 已有改动，不重复构建）
+3. **依赖准备**：缺 Pillow 自动 `pip install pillow`；缺 `node_modules` 自动 `npm ci` / `npm install`
+4. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
+5. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
+6. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
+7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main` 与 `github main`（Gitee Pages 需手动点「更新」）
 
-加 `--no-commit` 只生成不提交不推送，`--no-push` 生成并提交但不推送 page。推送失败时自动交替尝试直连（应对代理 502），最多 4 次。
+加 `--no-commit` 只生成不 commit 不 push，`--no-push` 生成并 commit 但不 push 站点工程，`--no-install` 跳过依赖自动安装，`--env-only` 只做环境自检与依赖准备。push 失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
