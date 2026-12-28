@@ -3,5 +3,6 @@
   "local_dir": "D:\\新建文件夹 (2)",
   "git_url": "https://gitee.com/luoguang/luzhiwan.git",
   "git_branch": "master",
-  "cache_dir": ".source_cache"
+  "cache_dir": ".source_cache",
+  "extra_sources": []
 }

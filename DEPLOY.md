@@ -1,6 +1,6 @@
-# 囚笼三部曲 · 静态站点部署文档
+# 小说成稿站 · 静态站点部署文档
 
-本文档说明如何把本项目的静态站点部署到 Gitee Pages。
+本文档说明本项目如何把写作工程同步过来的成稿构建并部署到 Gitee Pages / GitHub Pages。写作工程不在本目录，这里只做同步、构建与发布。
 
 ## 站点信息
 
@@ -19,19 +19,27 @@
 ```
 butterfly/
 ├── source/
-│   ├── _posts/            # 67 篇文章（4 部小说，按章节命名）
-│   ├── images/covers/     # 4 张封面（脚本自动生成）
-│   ├── css/mobile.css     # 移动端阅读样式
-│   ├── css/xhs-style.css  # 小红书风格瀑布流卡片
-│   ├── css/continue-reading.css  # 继续阅读入口样式
-│   ├── js/continue-reading.js    # 继续阅读进度记录脚本
+│   ├── _posts/            # 71 篇章节（5 部作品，按作品目录分放）
+│   ├── downloads/         # 每部作品合并后的 TXT 下载（generate_txt.py 生成）
+│   ├── images/covers/     # 5 张封面（脚本自动复制）
+│   ├── css/               # xhs-style.css / mobile.css / continue-reading.css
+│   ├── js/                # xhs-ui.js / book-tabs.js / continue-reading.js / back-button.js
 │   └── categories|tags/   # 分类、标签页
+├── layout/index.pug       # 首页覆写：小红书风格作品卡片
+├── scripts/search-index.js # Generator：生成 search-index.json
 ├── themes/butterfly/      # Butterfly 5.7.2 主题源码
 ├── public/                # hexo generate 生成的静态站点（部署内容）
 ├── _config.yml            # 站点配置（URL、root、主题）
-├── _config.butterfly.yml  # 主题配置（导航、封面、样式注入）
-├── generate_posts.py      # 从源小说生成文章
-└── build.py / build.bat   # 一键构建脚本
+├── _config.butterfly.yml  # 主题配置（导航、分类封面、样式注入）
+├── generate_posts.py      # 从源小说增量同步文章（哈希缓存 .sync_cache.json）
+├── generate_txt.py        # 合并章节为单本 TXT（内容不变则跳过写入）
+├── build.py / build.bat   # 一键同步 + 构建脚本
+└── tools/
+    ├── check.py           # 发布前/后体检
+    ├── deploy.py          # 一键发布（体检 → 构建 → 提交 → 双端推送）
+    ├── sources.py         # 扫描源管理（添加/移除/预览自动拆章）
+    ├── gui.pyw            # tkinter 本地小程序（含扫描源管理）
+    └── 启动工具.bat       # 双击启动本地小程序
 ```
 
 ## 首次部署（Gitee Pages 配置）
@@ -51,13 +59,14 @@ butterfly/
 
 ## 部署到 GitHub Pages
 
-GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages 源为 **GitHub Actions**。推送 `main` 后工作流自动执行：
+GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages 源为 **GitHub Actions**（见 `.github/workflows/deploy.yml`）。推送 `main` 后工作流自动执行：
 
 1. 拉取 `main` 分支代码
-2. 克隆小说源仓库 `luzhiwan.git` 到 `.source_cache`，并把 `source_config.json` 的 `local_dir` 指向它（绕过本机路径）
-3. 运行 `generate_posts.py` 生成 67 篇文章
-4. `hexo clean && hexo generate` 构建
-5. 上传 `public/` 为 Pages 制品并部署
+2. 安装 Node 20.19+ 与 npm 依赖
+3. `hexo clean && hexo generate` 构建
+4. 上传 `public/` 为 Pages 制品并部署
+
+> 注意：CI **不运行** `generate_posts.py`，直接以仓库中已提交的 `source/_posts` 为构建源。源内容有更新时，先在本地运行 `python build.py` 完成同步并提交，两端站点才会一致。
 
 查看进度：仓库 → **Actions** → **Deploy to GitHub Pages**。首次运行约需 2-4 分钟。
 
@@ -69,30 +78,29 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-在**源目录内容变化**或**样式/配置调整**后，执行：
+**图形界面**：双击 `tools/启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13），点「一键发布」即可完成体检、增量构建、提交与双端推送；在「扫描源 · 自动拆分章节」区可添加要扫描拆章的 `.txt` / `.md` 文件或目录。
+
+命令行等价流程：
 
 ```bash
 # 在项目根目录
-python build.py
+python tools/deploy.py
 ```
 
-该脚本依次完成：
-1. `generate_posts.py`：按 `source_config.json` 读取小说源文本（本地目录或 Git 仓库），重新生成 67 篇文章并复制封面
-   - 自动发现封面目录下任意文件名的图片
-   - 落瓷按整本正文内的「第X章　标题」标记自动拆章
-2. `hexo clean`：清理旧的静态文件
-3. `hexo generate`：重新生成 `public/`
-
-然后提交推送：
-
-```bash
-git add -A
-git commit -m "更新站点内容"
-git push origin main    # Gitee，需手动到 Pages 页面点「更新」
-git push github main    # GitHub，Actions 自动构建并部署
-```
+`deploy.py` 依次完成：
+1. **发布前体检**（`tools/check.py`）：校验 front matter、章号连续性、封面文件、分类封面映射与 TXT 清单；有错误直接中止
+2. **增量同步与构建**（`build.py`）：
+   - `generate_posts.py`：按 `source_config.json` 读取源文本，用 `.sync_cache.json` 记录内容哈希，只写入变更文章与封面，删除源中已移除的章节
+   - `generate_txt.py`：内容不变则跳过 TXT 重写
+   - `hexo generate`：默认不 `hexo clean`，依赖 `db.json` 增量生成
+3. **构建后自检**：核对 `public/index.html`、`search-index.json`、`.nojekyll` 与文章数
+4. `git add -A` → 自动 commit → `push origin main` → `push github main`
 
 最后到 Gitee Pages 页面点击 **更新**（Gitee Pages 不会自动同步仓库变更）。
+
+常用参数：`python tools/deploy.py --dry-run`（只体检+构建，不提交推送）；`python build.py --serve`（本地 4000 预览）；`python build.py --force`（全量重写文章与封面并 `hexo clean`）。
+
+体检当前会报出 `_config.butterfly.yml` 中 `category_per_img` 的旧书名漂移（缺少「温柔予你 / 漫长的失踪 / 碎瓷无声」，多余「无期之笼 / 落瓷」），属警告不阻断发布，修正后即可消除。
 
 ## 关键配置说明
 
@@ -110,10 +118,41 @@ git push github main    # GitHub，Actions 自动构建并部署
 }
 ```
 
-- **`mode: "local"`**：直接从 `local_dir` 读取四部小说的分章与封面
+- **`mode: "local"`**：直接从 `local_dir` 读取各部小说的分章与封面
 - **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
 
 切换方式：修改 `mode` 后运行 `python build.py`。远程源适合在无本地小说的机器上构建；本地源适合日常写作时快速预览。缓存目录 `.source_cache/` 已加入 `.gitignore`，不会提交到仓库。
+
+### 源格式
+
+`generate_posts.py` 同时支持 `.txt` 与 `.md` 源，自动识别 UTF-8（含 BOM）/ GB18030 编码：
+
+- `type: "dir"`（分章目录）：扫描目录下所有 `.txt` / `.md` 章节文件；同名章节优先 `.md`，否则取修改时间较新的；`.md` 的 YAML front matter 与首个 `# 标题` 会剥离并用作文章标题，正文保留 Markdown 语法，`.txt` 取首行作标题
+- `type: "single"`（整本拆章）：文件可直接指向 `.txt` / `.md`，也可指向含 `*_正文*.md` / `*_正文*.txt` 的目录；按 `第X章 标题` 标记拆章，兼容中文/阿拉伯数字、`#`/`##` 标题前缀与 `《标题》` 书名号，卷首元信息自动忽略
+
+### 界面添加扫描源与自动拆章
+
+双击 `tools/启动工具.bat` → 「扫描源 · 自动拆分章节」区：
+
+- **添加文件 / 添加目录**：选择 `.txt` 或 `.md` 整本正文或分章目录，写入 `source_config.json` 的 `extra_sources`（自动推断作品名、类型、日期，同名自动加后缀避让）
+- **预览拆章**：列出将拆出的章节名与正文字数，不写入站点
+- **扫描拆章**：执行 `build.py`，把新增源自动拆章并同步进 `source/_posts/<作品名>/`，随后构建 `public/`
+- **移除选中**：删除该扫描源，并自动清理由它生成的文章与增量缓存
+
+命令行等价操作：
+
+```bash
+python tools/sources.py list
+python tools/sources.py add "D:\path\正文.md"
+python tools/sources.py preview "D:\path\正文.md"
+python tools/sources.py remove "作品名"
+```
+
+新增作品默认不进首页五部卡片（`layout/index.pug` 仍按固定书单展示），但分类页、归档与搜索会自动收录；如需列入首页卡片，再补 `layout/index.pug` 与 `category_per_img`。
+
+### 界面精简
+
+站点采用干净阅读向配置：`_config.butterfly.yml` 关闭了文章版权、分享条、相关推荐、侧栏、页脚版权与统计脚本，文章元信息只留「发表于 + 分类」；`source/css/xhs-style.css` 末尾「界面净化」段隐藏模板残留容器与章末大段摘要，右下角只保留极简回顶按钮（手机端隐藏）。首页小红书五卡布局未改动。
 
 ### 子路径部署
 
@@ -140,7 +179,7 @@ inject:
 
 `generate_posts.py` 通过 `find_cover()` 在每部小说的 `封面/` 目录下自动查找图片（png/jpg/jpeg/webp/gif/bmp），取修改时间最新的一张。因此封面文件可以任意改名或替换，无需修改脚本。
 
-输出到博客的文件名固定为 `echo-cage.png` / `goldfish.png` / `wuqi-cage.png` / `luoci.png`，文章引用路径保持稳定。
+输出到博客的文件名由 `generate_posts.py:build_novels()` 固定，当前为 `wenrou.png` / `echo-cage.png` / `goldfish.png` / `manchang.png` / `suici.png`，与 `_config.butterfly.yml` 的 `category_per_img` 对应，文章引用路径保持稳定。
 
 ### 继续阅读
 
@@ -170,7 +209,7 @@ A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` �
 A：Gitee Pages 有缓存，需要在 Pages 页面手动点「更新」，并等待 1-2 分钟。浏览器可用 Ctrl+F5 强制刷新。
 
 **Q：新增小说怎么办**
-A：在 `generate_posts.py` 的 `NOVELS` 列表中新增一项，指定 `name`、`type`（`dir` 或 `single`）、`chapters` 路径、`cover_dir`、`cover_file` 和 `date`。同时在 `_config.butterfly.yml` 的 `category_per_img` 中添加对应分类封面。
+A：在 `generate_posts.py` 的 `build_novels()` 中新增一项，指定 `name`、`type`（`dir` 或 `single`）、`chapters` 路径、`cover_dir`、`cover_file` 和 `date`。同步检查这几处：`generate_txt.py:BOOKS`、`layout/index.pug` 的 `order` 与副标题、`_config.butterfly.yml` 的 `category_per_img`、`source/js/continue-reading.js` 的 `NOVELS`。
 
 **Q：`master` 和 `main` 分支有什么区别**
 A：内容基本相同。`master` 的 `.gitignore` 忽略 `public/`，只存源码；`main` 不忽略 `public/`，额外提交静态站点供 Gitee Pages 部署。日常更新只需推送 `main`。

@@ -133,12 +133,12 @@ post_meta:
     # Choose: left / center
     position: left
     # Choose: created / updated / both
-    date_type: both
+    date_type: created
     # Choose: date / relative
     date_format: date
     categories: true
-    tags: true
-    label: true
+    tags: false
+    label: false
 
 # --------------------------------------
 # Index page settings
@@ -204,7 +204,7 @@ toc:
   scroll_percent: true
 
 post_copyright:
-  enable: true
+  enable: false
   decode: false
   author_href:
   license: CC BY-NC-SA 4.0
@@ -232,7 +232,7 @@ post_edit:
 
 # Related Articles
 related_post:
-  enable: true
+  enable: false
   # Number of posts displayed
   limit: 6
   # Choose: created / updated
@@ -262,11 +262,11 @@ noticeOutdate:
 footer:
   nav:
   owner:
-    enable: true
+    enable: false
     since: 2025
   # Copyright of theme and framework
   copyright:
-    enable: true
+    enable: false
     version: true
   custom_text:
 
@@ -275,7 +275,7 @@ footer:
 # --------------------------------------
 
 aside:
-  enable: true
+  enable: false
   hide: false
   # Show the button to hide the aside in bottom right button
   button: true
@@ -442,9 +442,9 @@ wordcount:
 
 # Busuanzi count for PV / UV in site
 busuanzi:
-  site_uv: true
-  site_pv: true
-  page_pv: true
+  site_uv: false
+  site_pv: false
+  page_pv: false
   # Some third-party providers look for different element IDs/classes.
   # Leave blank to keep the default busuanzi IDs (`busuanzi_value_*`).
   element_id:
@@ -527,7 +527,7 @@ search:
 share:
   # Choose: sharejs / addtoany
   # Leave it empty if you don't need share
-  use: sharejs
+  use:
 
   # Share.js
   # https://github.com/overtrue/share.js

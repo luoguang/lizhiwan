@@ -6,3 +6,5 @@ node_modules/
 .source_cache/
 .deploy*/
 _multiconfig.yml
+.sync_cache.json
+__pycache__/

@@ -24,12 +24,13 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '20.19'
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      # 构建源为仓库已提交的 source/_posts；源内容更新时先在本地跑 python build.py 同步并提交
       - name: Build site
         run: |
           npx hexo clean

@@ -26,7 +26,7 @@ def parse_post(path: Path):
     if not title_match:
         return None
 
-    title = title_match.group(1).strip()
+    title = title_match.group(1).strip().strip("'\"")
     chapter = int(chapter_match.group(1)) if chapter_match else 0
     return chapter, title, clean_body(body)
 
@@ -50,8 +50,10 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     # Remove stale downloads so renamed/removed books leave no old files behind.
+    expected = {f"{book}.txt" for book in BOOKS}
     for old in OUT.glob("*.txt"):
-        old.unlink()
+        if old.name not in expected:
+            old.unlink()
     total = 0
 
     for book in BOOKS:
@@ -80,7 +82,10 @@ def main():
 
         text = "\n".join(parts).rstrip() + "\n"
         target = OUT / f"{book}.txt"
-        target.write_text(text, encoding="utf-8-sig")
+        content = text.encode("utf-8-sig")
+        if not (target.exists() and target.read_bytes() == content):
+            target.write_bytes(content)
+            print(f"  updated: {target.name}")
         total += 1
         print(f"{book}: {len(chapters)} chapters, {len(text)} chars -> {target.relative_to(ROOT)}")
 
