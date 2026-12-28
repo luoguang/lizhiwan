@@ -1,6 +1,6 @@
 {
   "mode": "local",
-  "local_dir": "D:\\新建文件夹 (2)",
+  "local_dir": ".source_cache",
   "git_url": "https://gitee.com/luoguang/luzhiwan.git",
   "git_branch": "master",
   "cache_dir": ".source_cache",

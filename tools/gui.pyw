@@ -4,7 +4,9 @@ Launch: double-click tools/启动工具.bat, or run `pythonw tools/gui.pyw`
 """
 import ctypes
 import os
+from collections import deque
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -48,9 +50,9 @@ import sources as src_mgr  # noqa: E402
 PYTHON = sys.executable
 PYW = PYTHON.lower().endswith("pythonw.exe")
 
-RED = "#ff2442"
-RED_DARK = "#e21e3a"
-RED_SOFT = "#fff2f4"
+RED = "#d91e3d"
+RED_DARK = "#bd1733"
+RED_SOFT = "#fff1f4"
 BG = "#f6f7f9"
 CARD = "#ffffff"
 LINE = "#e8eaef"
@@ -62,6 +64,9 @@ TEXT_3 = "#949aa4"
 GREEN = "#18a058"
 AMBER = "#d98200"
 FONT = "Microsoft YaHei UI"
+# Hexo / Node colorize logs with ANSI CSI sequences (e.g. ESC[32m ... ESC[39m).
+# Tk's Text widget does not interpret them, so strip before display.
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
 def python_exe() -> str:
@@ -69,7 +74,8 @@ def python_exe() -> str:
 
 
 def run_python(script: str, *args: str) -> list[str]:
-    return [python_exe(), str(TOOLS / script if script.startswith("tools/") else ROOT / script), *args]
+    """script is relative to project root, e.g. 'build.py' or 'tools/check.py'."""
+    return [python_exe(), str(ROOT / script), *args]
 
 
 def card(parent, **kw):
@@ -84,6 +90,8 @@ def flat_button(parent, text, command, *, primary=False, small=False):
         font=(FONT, 10 if small else 11, "bold" if primary else "normal"),
         bg=RED if primary else BTN_BG,
         fg="#ffffff" if primary else TEXT,
+        # Tk on Windows replaces fg with #6d6d6d when disabled; keep white explicit.
+        disabledforeground="#ffffff" if primary else TEXT_3,
         activebackground=RED_DARK if primary else RED_SOFT,
         activeforeground="#ffffff" if primary else RED,
         highlightbackground=RED if primary else BTN_LINE,
@@ -113,6 +121,8 @@ class App:
         self.daemon = False
         self.stopping = False
         self.proc = None
+        self.task_name = ""
+        self.tail = deque(maxlen=8)
         self.buttons = []
 
         self.build_ui()
@@ -190,7 +200,7 @@ class App:
             ("添加目录", self.add_source_dir, False),
             ("移除选中", self.remove_selected, False),
             ("预览拆章", self.preview_selected, False),
-            ("扫描拆章", self.start_split, True),
+            ("一键导入并生成", self.one_click_import, True),
         ]
         for label, cmd, primary in reversed(src_actions):
             btn = flat_button(head, label, cmd, primary=primary, small=True)
@@ -222,9 +232,11 @@ class App:
         self.src_tree.bind("<Double-1>", lambda e: self.preview_selected())
 
         # 日志区
-        tk.Label(self.root, text="运行日志", bg=BG, fg=TEXT_2, anchor="w",
-                 font=(FONT, 10, "bold")).pack(fill="x",
-                 padx=px(22), pady=(px(14), px(6)))
+        log_head = tk.Frame(self.root, bg=BG)
+        log_head.pack(fill="x", padx=px(20), pady=(px(14), px(6)))
+        tk.Label(log_head, text="运行日志", bg=BG, fg=TEXT_2, anchor="w",
+                 font=(FONT, 10, "bold")).pack(side="left")
+        flat_button(log_head, "清空", self.clear_log, small=True).pack(side="right")
         wrap = card(self.root)
         wrap.pack(fill="both", expand=True, padx=px(20), pady=(0, px(16)))
         self.log = tk.Text(wrap, bg=CARD, fg=TEXT, font=("Consolas", 10),
@@ -241,6 +253,12 @@ class App:
         sb.pack(side="right", fill="y")
         self.log.pack(side="left", fill="both", expand=True)
         self.log_line("点击上方按钮开始操作，日志会显示在这里。", "muted")
+
+    def clear_log(self):
+        self.log.configure(state="normal")
+        self.log.delete("1.0", "end")
+        self.log.configure(state="disabled")
+        self.log_line("日志已清空", "muted")
 
     def refresh_status(self):
         try:
@@ -320,13 +338,19 @@ class App:
             return
         self.start("预览拆章", [python_exe(), str(TOOLS / "sources.py"), "preview", str(entry["path"])])
 
-    def start_split(self):
-        if not src_mgr.load_cfg().get("extra_sources"):
-            messagebox.showinfo("提示", "请先添加扫描源")
+    def one_click_import(self):
+        """Copy source files to the project, auto-split chapters, then build the site."""
+        paths = filedialog.askopenfilenames(
+            title="选择要导入的正文文件（可多选，自动复制、分章并生成）",
+            filetypes=[("正文文件", "*.txt *.md"), ("所有文件", "*.*")],
+        )
+        if not paths:
             return
-        self.start("扫描拆章", run_python("build.py"))
+        self.start("一键导入并生成", run_python("tools/import.py", *paths))
+        self.log_line("步骤：复制源文件到本地 → 自动分章 → 生成站点", "ok")
 
     def log_line(self, line: str, tag: str = ""):
+        line = ANSI_RE.sub("", line).rstrip()
         self.log.configure(state="normal")
         self.log.insert("end", line + "\n", tag or ())
         self.log.see("end")
@@ -344,12 +368,14 @@ class App:
             return
         self.stopping = False
         self.daemon = daemon
+        self.task_name = name
+        self.tail.clear()
         if daemon:
             self.dot.configure(fg=AMBER)
         else:
             self.set_busy(True)
         self.task_var.set(f"运行中：{name}")
-        self.log_line(f"[{datetime.now():%H:%M:%S}] === {name} ===", "cmd")
+        self.log_line(f"[{datetime.now():%H:%M:%S}] ━━ 开始：{name} ━━", "cmd")
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
         self.proc = subprocess.Popen(
             cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -368,9 +394,19 @@ class App:
         self.log_line("已手动停止任务", "warn")
 
     def read_output(self, proc):
-        for line in proc.stdout:
-            self.q.put(line.rstrip("\r\n"))
-        self.q.put(("__done__", proc.returncode))
+        try:
+            for line in proc.stdout:
+                text = ANSI_RE.sub("", line.rstrip("\r\n")).rstrip()
+                self.tail.append(text)
+                self.q.put(text)
+        finally:
+            try:
+                proc.stdout.close()
+            except Exception:
+                pass
+            # stdout EOF can arrive before the process exits; wait() gives a real returncode.
+            code = proc.wait()
+            self.q.put(("__done__", code))
 
     def poll_queue(self):
         try:
@@ -383,17 +419,31 @@ class App:
                     self.set_busy(False)
                     self.stop_btn.configure(state="disabled")
                     self.refresh_status()
+                    self.refresh_sources()
                     if self.stopping:
                         self.stopping = False
                         self.task_var.set("空闲")
+                        self.log_line(
+                            f"[{datetime.now():%H:%M:%S}] ━━ 已停止：{self.task_name or '任务'} ━━",
+                            "warn",
+                        )
                         continue
+                    if code is None:
+                        code = 0
+                    self.dot.configure(fg=RED if code != 0 else GREEN)
                     self.task_var.set("完成" if code == 0 else f"失败（退出码 {code}）")
+                    result = "成功" if code == 0 else f"失败（退出码 {code}）"
                     self.log_line(
-                        f"[{datetime.now():%H:%M:%S}] === 结束（退出码 {code}） ===",
+                        f"[{datetime.now():%H:%M:%S}] ━━ 结束：{self.task_name or '任务'} · {result} ━━",
                         "ok" if code == 0 else "err",
                     )
                     if code != 0:
-                        messagebox.showerror("任务失败", f"退出码 {code}，请查看日志")
+                        detail = "\n".join(list(self.tail)[-5:]).strip()
+                        msg = f"{self.task_name or '任务'} 失败（退出码 {code}）"
+                        if detail:
+                            msg += "\n\n" + detail
+                        msg += "\n\n完整输出请查看运行日志"
+                        messagebox.showerror("任务失败", msg)
                 else:
                     tag = "err" if any(k in item for k in ("[错误]", "Error", "failed", "Failed")) else (
                         "warn" if "[警告]" in item else ("ok" if "发布完成" in item or "体检通过" in item else "")

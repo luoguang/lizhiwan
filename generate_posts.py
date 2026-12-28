@@ -50,6 +50,8 @@ def resolve_source(cfg):
     """Return the Path to novel sources, cloning/updating git if configured."""
     if cfg["mode"] == "local":
         path = Path(cfg["local_dir"]).expanduser()
+        if not path.is_absolute():
+            path = DST / path
         if not path.is_dir():
             sys.exit(f"Local source directory not found: {path}")
         return path
@@ -493,6 +495,7 @@ def main():
         clear_generated()
     COVERS.mkdir(parents=True, exist_ok=True)
     total = 0
+    active_novels: list[Novel] = []
 
     for novel in novels:
         category_dir = POSTS / novel["name"]
@@ -510,6 +513,10 @@ def main():
         else:
             chapters = read_single(novel["chapters"])
         print(f"{novel['name']}: {len(chapters)} chapters")
+        if not chapters:
+            print(f"  [警告] 未找到章节，保留已有文章: {novel['chapters']}")
+            continue
+        active_novels.append(novel)
 
         for i, (stem, title, body) in enumerate(chapters):
             # Newest date on chapter 01 so the default -date order reads
@@ -540,7 +547,11 @@ def main():
             expected.add(target.relative_to(DST).as_posix())
             total += 1
 
-    prune_generated(expected, novels, cache, stats)
+    if total == 0:
+        print("[错误] 所有作品均未找到章节，已中止同步，不清理已有文章与缓存")
+        sys.exit(1)
+
+    prune_generated(expected, active_novels, cache, stats)
     save_cache(cache)
     print(
         f"\nTotal posts: {total} | created {stats['created']}, updated {stats['updated']}, "

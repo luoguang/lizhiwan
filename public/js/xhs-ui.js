@@ -7,8 +7,9 @@
   var ROOT = '/lizhiwan/';
   var indexData = null;
   var indexPromise = null;
-  var fullData = null;
-  var fullPromise = null;
+  var manifestPromise = null;
+  var partPromises = {};
+  var fullText = {};
   var metaByPath = {};
   var searchSeq = 0;
 
@@ -29,19 +30,27 @@
     return indexPromise;
   }
 
-  function loadFull() {
-    if (fullPromise) return fullPromise;
-    fullPromise = fetch(ROOT + 'search-index.full.json')
-      .then(function (response) { return response.ok ? response.json() : []; })
-      .then(function (data) {
-        fullData = Array.isArray(data) ? data : [];
-        return fullData;
-      })
-      .catch(function () {
-        fullData = [];
-        return fullData;
-      });
-    return fullPromise;
+  function loadManifest() {
+    if (manifestPromise) return manifestPromise;
+    manifestPromise = fetch(ROOT + 'search-index.full.json')
+      .then(function (response) { return response.ok ? response.json() : { parts: {} }; })
+      .then(function (data) { return data && data.parts ? data : { parts: {} }; })
+      .catch(function () { return { parts: {} }; });
+    return manifestPromise;
+  }
+
+  function loadPart(file) {
+    if (!partPromises[file]) {
+      partPromises[file] = fetch(ROOT + file)
+        .then(function (response) { return response.ok ? response.json() : []; })
+        .then(function (list) {
+          var items = Array.isArray(list) ? list : [];
+          items.forEach(function (item) { fullText[item.path] = item.text; });
+          return items;
+        })
+        .catch(function () { return []; });
+    }
+    return partPromises[file];
   }
 
   function hrefFor(item) {
@@ -176,7 +185,6 @@
       var seq = ++searchSeq;
       var byPath = {};
       var rankOf = {};
-      var fullText = {};
 
       (indexData || []).forEach(function (item) {
         var rank = scoreItem(item, q);
@@ -208,23 +216,49 @@
       }
 
       paint();
-      // Full-text index is ~1.7MB; load lazily only for real queries.
+      // Full text is split into per-category shards (~200-500KB each).
+      // Load shards of already-matched categories first, then the rest in background.
       if (q.length >= 2) {
-        loadFull().then(function () {
+        loadManifest().then(function (manifest) {
           if (seq !== searchSeq) return;
-          (fullData || []).forEach(function (f) { fullText[f.path] = f.text; });
-          var added = false;
-          (fullData || []).forEach(function (f) {
-            if (String(f.text || '').toLowerCase().indexOf(q) < 0) return;
-            if (rankOf[f.path] === undefined && metaByPath[f.path]) {
-              byPath[f.path] = metaByPath[f.path];
-              rankOf[f.path] = 3;
-              added = true;
-            } else if (rankOf[f.path] === 2) {
-              added = true;
-            }
+          var parts = (manifest && manifest.parts) || {};
+          var hitCats = {};
+          Object.keys(byPath).forEach(function (p) {
+            var c = metaByPath[p] && metaByPath[p].category;
+            if (c) hitCats[c] = true;
           });
-          if (added) paint();
+          var priority = [], rest = [];
+          Object.keys(parts).forEach(function (cat) {
+            (parts[cat] || []).forEach(function (file) {
+              (hitCats[cat] ? priority : rest).push(file);
+            });
+          });
+
+          function apply(list) {
+            var added = false;
+            (list || []).forEach(function (f) {
+              if (String(f.text || '').toLowerCase().indexOf(q) < 0) return;
+              if (rankOf[f.path] === undefined && metaByPath[f.path]) {
+                byPath[f.path] = metaByPath[f.path];
+                rankOf[f.path] = 3;
+                added = true;
+              } else if (rankOf[f.path] === 2) {
+                added = true;
+              }
+            });
+            return added;
+          }
+
+          return Promise.all(priority.map(loadPart)).then(function (lists) {
+            if (seq !== searchSeq) return;
+            lists.forEach(apply);
+            paint();
+            return Promise.all(rest.map(loadPart));
+          }).then(function (lists) {
+            if (seq !== searchSeq) return;
+            lists.forEach(apply);
+            paint();
+          });
         });
       }
     }

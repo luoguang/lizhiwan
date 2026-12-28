@@ -19,7 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from check import check as run_check
-from diff import message as diff_message
+from diff import message as diff_message, summary as diff_summary
 import build as site_build
 
 
@@ -36,7 +36,7 @@ def git(args: list[str]) -> str:
 
 def commit_message() -> str:
     """Commit message generated from chapter-level diff against HEAD."""
-    return diff_message()
+    return diff_message(diff_summary())
 
 
 def deploy(dry_run=False, clean=False, force=False, log=print) -> dict:

@@ -190,13 +190,61 @@ def check(built: bool = False) -> dict:
         full = PUBLIC / "search-index.full.json"
         if full.exists():
             try:
-                full_items = json.loads(full.read_text(encoding="utf-8"))
-                full_paths = {str(i.get("path", "")).strip("/") for i in full_items}
+                manifest = json.loads(full.read_text(encoding="utf-8"))
+                parts = manifest.get("parts", {}) if isinstance(manifest, dict) else {}
+                files = manifest.get("files", {}) if isinstance(manifest, dict) else {}
+                if not isinstance(parts, dict) or not parts:
+                    errors.append("全文索引清单缺少分类分片: search-index.full.json")
+                    parts = {}
+                if not isinstance(files, dict) or not files:
+                    errors.append("全文索引清单缺少文件表: search-index.full.json")
+                    files = {}
+                referenced = set()
+                for cat, flist in parts.items():
+                    if not isinstance(flist, list) or not flist:
+                        errors.append(f"全文索引分类分片为空: {cat}")
+                        continue
+                    for rel in flist:
+                        rel = str(rel).strip("/")
+                        referenced.add(rel)
+                        if rel not in files:
+                            errors.append(f"全文索引文件表缺少分片: {cat} -> {rel}")
+                full_paths = set()
+                empty = []
+                expected_shards = set()
+                for rel, count in files.items():
+                    shard = PUBLIC / str(rel).strip("/")
+                    if not shard.is_file():
+                        errors.append(f"全文索引分片缺失: {rel}")
+                        continue
+                    expected_shards.add(shard.name)
+                    try:
+                        rows = json.loads(shard.read_text(encoding="utf-8"))
+                    except (json.JSONDecodeError, OSError):
+                        errors.append(f"全文索引分片无法解析: {rel}")
+                        continue
+                    if not isinstance(rows, list):
+                        errors.append(f"全文索引分片不是数组: {rel}")
+                        continue
+                    if len(rows) != count:
+                        warnings.append(f"全文索引分片条目数与清单不符: {rel}")
+                    for row in rows:
+                        p = str(row.get("path", "")).strip("/")
+                        full_paths.add(p)
+                        if not row.get("text"):
+                            empty.append(p)
                 if full_paths != light_paths:
                     errors.append("全文索引与轻量索引路径不一致")
-                empty = [str(i.get("path", "")) for i in full_items if not i.get("text")]
                 if empty:
                     errors.append(f"全文索引存在空正文: {', '.join(empty[:5])}")
+                stale_refs = referenced - set(files)
+                if stale_refs:
+                    errors.append("全文索引引用了未登记分片: " + ", ".join(sorted(stale_refs)))
+                shard_dir = PUBLIC / "search-index.full"
+                if shard_dir.is_dir():
+                    stale = {p.name for p in shard_dir.glob("*.json")} - expected_shards
+                    if stale:
+                        warnings.append("存在未引用的全文索引分片（建议全量重建）: " + ", ".join(sorted(stale)))
             except (json.JSONDecodeError, OSError):
                 errors.append("search-index.full.json 无法解析")
 

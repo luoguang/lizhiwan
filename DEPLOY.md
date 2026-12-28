@@ -26,7 +26,7 @@ butterfly/
 │   ├── js/                # xhs-ui.js / book-tabs.js / continue-reading.js / back-button.js
 │   └── categories|tags/   # 分类、标签页
 ├── layout/index.pug       # 首页覆写：小红书风格作品卡片
-├── scripts/search-index.js # Generator：生成 search-index.json
+├── scripts/search-index.js # Generator：生成轻量索引与分片全文索引
 ├── themes/butterfly/      # Butterfly 5.7.2 主题源码
 ├── public/                # hexo generate 生成的静态站点（部署内容）
 ├── _config.yml            # 站点配置（URL、root、主题）
@@ -39,6 +39,7 @@ butterfly/
     ├── deploy.py          # 一键发布（体检 → 构建 → 提交 → 双端推送）
     ├── diff.py            # 章节级变更摘要（对比 HEAD，生成 commit message）
     ├── dev.py             # 快速预览（跳过同步，监听样式/模板自动构建）
+    ├── import.py          # 一键导入：复制源文件 → 自动分章 → 生成
     ├── sources.py         # 扫描源管理（添加/移除/预览自动拆章）
     ├── gui.pyw            # tkinter 高清桌面面板（含扫描源管理）
     └── 启动工具.bat       # 双击启动桌面程序
@@ -80,7 +81,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**图形界面**：双击 `tools/启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13），点「一键发布」即可完成体检、增量构建、提交与双端推送；在「扫描源 · 自动拆分章节」区可添加要扫描拆章的 `.txt` / `.md` 文件或目录。
+**图形界面**：双击 `tools/启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13）。新稿入库点「一键导入并生成」（复制源文件 → 自动分章 → 生成）；上线点「一键发布」（体检、增量构建、提交与双端推送）。
 
 命令行等价流程：
 
@@ -95,7 +96,7 @@ python tools/deploy.py
    - `generate_posts.py`：按 `source_config.json` 读取源文本，用 `.sync_cache.json` 记录内容哈希，只写入变更文章与封面，删除源中已移除的章节
    - `generate_txt.py`：内容不变则跳过 TXT 重写
    - `hexo generate`：默认不 `hexo clean`，依赖 `db.json` 增量生成
-3. **构建后自检**：核对 `public/index.html`、两级搜索索引、`downloads/*.txt`、`.nojekyll` 与实际文章/分类一一对应
+3. **构建后自检**：核对 `public/index.html`、轻量索引与全文分片清单、`downloads/*.txt`、`.nojekyll` 与实际文章/分类一一对应
 4. `git add -A` → 按章节变更摘要自动 commit → `push origin main` → `push github main`
 
 最后到 Gitee Pages 页面点击 **更新**（Gitee Pages 不会自动同步仓库变更）。
@@ -109,14 +110,15 @@ python tools/deploy.py
 
 ### 正文级搜索
 
-`scripts/search-index.js` 产出两级索引：
+`scripts/search-index.js` 产出轻量索引 + 分片全文索引：
 
 | 文件 | 内容 | 体积 | 加载时机 |
 |---|---|---|---|
-| `search-index.json` | 标题 / 分类 / 标签 / 前 180 字摘录 / 字数 | ~48 KB | 搜索框聚焦即加载 |
-| `search-index.full.json` | 全部章节正文纯文本 | ~1.7 MB | 输入 ≥2 字时按需懒加载一次 |
+| `search-index.json` | 标题 / 分类 / 标签 / 前 180 字摘录 / 字数 | ~49 KB | 搜索框聚焦即加载 |
+| `search-index.full.json` | 分片清单（分类 → 分片文件表） | ~1 KB | 输入 ≥2 字时先加载 |
+| `search-index.full/<hash>-<n>.json` | 按分类、每片 ≤6 万字（~180 KB）的正文纯文本 | 12 片 / 共 1.7 MB | 优先加载已命中分类的分片，其余后台补全并缓存 |
 
-搜索结果按「标题命中 → 分类/标签 → 摘要/正文」排序，正文命中展示关键词上下文片段并高亮，不会拖慢首屏。
+搜索结果按「标题命中 → 分类/标签 → 摘要/正文」排序，正文命中展示关键词上下文片段并高亮。分片文件名由分类名哈希生成，新增/改名作品不影响其他分片；构建后自检会核对清单、分片与轻量索引路径完全一致，并提示残留旧分片。
 
 ## 关键配置说明
 
@@ -127,17 +129,17 @@ python tools/deploy.py
 ```json
 {
   "mode": "local",
-  "local_dir": "D:\\新建文件夹 (2)",
+  "local_dir": ".source_cache",
   "git_url": "https://gitee.com/luoguang/luzhiwan.git",
   "git_branch": "master",
   "cache_dir": ".source_cache"
 }
 ```
 
-- **`mode: "local"`**：直接从 `local_dir` 读取各部小说的分章与封面
+- **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认指向 `.source_cache`（发布端自带的内容快照，含 71 章与封面），与写作工程解耦，写作工程清理中间产物不会影响发布端
 - **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
 
-切换方式：修改 `mode` 后运行 `python build.py`。远程源适合在无本地小说的机器上构建；本地源适合日常写作时快速预览。缓存目录 `.source_cache/` 已加入 `.gitignore`，不会提交到仓库。
+切换方式：修改 `mode` 后运行 `python build.py`。新稿入库走「一键导入并生成」（写入 `source/_incoming/` 并注册到 `extra_sources`），而不是直接依赖写作工程目录。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。缓存目录 `.source_cache/` 已加入 `.gitignore`，不会提交到仓库。
 
 ### 源格式
 
@@ -146,25 +148,25 @@ python tools/deploy.py
 - `type: "dir"`（分章目录）：扫描目录下所有 `.txt` / `.md` 章节文件；同名章节优先 `.md`，否则取修改时间较新的；`.md` 的 YAML front matter 与首个 `# 标题` 会剥离并用作文章标题，正文保留 Markdown 语法，`.txt` 取首行作标题
 - `type: "single"`（整本拆章）：文件可直接指向 `.txt` / `.md`，也可指向含 `*_正文*.md` / `*_正文*.txt` 的目录；按 `第X章 标题` 标记拆章，兼容中文/阿拉伯数字、`#`/`##` 标题前缀与 `《标题》` 书名号，卷首元信息自动忽略
 
-### 界面添加扫描源与自动拆章
+### 一键导入并生成（推荐）
 
-双击 `tools/启动工具.bat` → 「扫描源 · 自动拆分章节」区：
+双击 `tools/启动工具.bat` → 「扫描源 · 自动拆分章节」区 → **一键导入并生成**（可多选 `.txt` / `.md` 正文文件），一次完成：
 
-- **添加文件 / 添加目录**：选择 `.txt` 或 `.md` 整本正文或分章目录，写入 `source_config.json` 的 `extra_sources`（自动推断作品名、类型、日期，同名自动加后缀避让）
+1. **复制源文件到本地目录**：按内容哈希复制到 `source/_incoming/<作品名>/`（含同级「封面」目录），重复导入未变文件自动跳过
+2. **自动分章**：把复制后的本地路径注册进 `source_config.json` 的 `extra_sources`，由 `generate_posts.py` 按「第X章 标题」拆章到 `source/_posts/<作品名>/`
+3. **生成**：执行 `build.py`，合并下载 TXT 并 `hexo generate` 产出 `public/`
+
+命令行等价：`python tools/import.py "D:\path\正文.md" [更多文件...]`；加 `--no-build` 只复制并注册、不生成。
+
+其余管理按钮：
+
+- **添加文件 / 添加目录**：直接登记外部路径（不复制），写入 `extra_sources`
 - **预览拆章**：列出将拆出的章节名与正文字数，不写入站点
-- **扫描拆章**：执行 `build.py`，把新增源自动拆章并同步进 `source/_posts/<作品名>/`，随后构建 `public/`
-- **移除选中**：删除该扫描源，并自动清理由它生成的文章与增量缓存
+- **移除选中**：删除扫描源并清理由它生成的文章与增量缓存；`source/_incoming/` 下已复制的本地副本会保留
 
-命令行等价操作：
+命令行等价：`python tools/sources.py list|add|preview|remove`。
 
-```bash
-python tools/sources.py list
-python tools/sources.py add "D:\path\正文.md"
-python tools/sources.py preview "D:\path\正文.md"
-python tools/sources.py remove "作品名"
-```
-
-新增作品默认不进首页五部卡片（`layout/index.pug` 仍按固定书单展示），但分类页、归档与搜索会自动收录；如需列入首页卡片，再补 `layout/index.pug` 与 `category_per_img`。
+新增作品默认不进首页五部卡片（`layout/index.pug` 仍按固定书单展示），分类页、归档与搜索会自动收录；体检会提示新分类缺少封面、`category_per_img` 与 `generate_txt.py:BOOKS` 映射（警告不阻断发布），按需补齐即可。
 
 ### 界面精简
 
