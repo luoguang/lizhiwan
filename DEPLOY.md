@@ -1,6 +1,6 @@
 # 小说成稿站 · 静态站点部署文档
 
-本文档说明本项目如何把写作工程同步过来的成稿构建并部署到 Gitee Pages / GitHub Pages。写作工程不在本目录，这里只做同步、构建与发布。
+本文档说明本项目如何把写作工程同步过来的成稿构建并部署到 Gitee Pages / GitHub Pages。写作工程与站点工程同级、相对位置固定，站点工程只做同步、构建与发布。
 
 ## 站点信息
 
@@ -14,10 +14,28 @@
 | GitHub 部署方式 | GitHub Actions（`.github/workflows/deploy.yml`） |
 | 访问地址 | https://luoguang.gitee.io/lizhiwan/ ｜ https://luoguang.github.io/lizhiwan/ |
 
+## 工程路径约定
+
+两个工程目录同级、相对位置固定，整体移动后无需改配置：
+
+```
+D:\code\luzhiwan\                 # 总控目录
+├── 一键拉取.bat / pull.py        # 拉取站点工程 + 自动生成站点
+├── 一键推送.bat / push.py        # 提交并推送总控/写作/站点三个工程
+├── lzw\                          # 写作工程（原稿，不参与 git 拉取）
+│   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
+└── lzw_page\                     # 站点发布工程（本目录）
+    ├── build.bat / build.py      # 分章 → 同步 → 生成
+    ├── tools\启动工具.bat        # 桌面面板入口
+    └── tools\deploy.py           # 主发布入口（体检 → 构建 → 提交 → 双端推送）
+```
+
+主发布链路路径：`..\lzw`（原稿，由 `source_config.json:local_dir` 指定）→ `build.py`（调用写作工程分章脚本、生成 `source/_posts` 与 `public/`）→ `tools\deploy.py`（提交并推送 `origin` / `github`）。所有脚本以自身位置定位项目根，不依赖当前工作目录。
+
 ## 目录结构
 
 ```
-butterfly/
+lzw_page/
 ├── source/
 │   ├── _posts/            # 71 篇章节（5 部作品，按作品目录分放）
 │   ├── downloads/         # 每部作品合并后的 TXT 下载（generate_txt.py 生成）
@@ -81,19 +99,24 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**图形界面**：双击 `tools/启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13）。新稿入库点「一键导入并生成」（复制源文件 → 自动分章 → 生成）；上线点「一键发布」（体检、增量构建、提交与双端推送）。
+**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），只拉取站点工程 `lzw_page` 并调用 `build.py` 生成；写作工程 `..\lzw` 为本地原稿，不拉取、不覆盖。加 `--no-build` 只拉取不生成。
+
+**主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
+
+**图形界面**：双击 `tools\启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13）。日常上线点「一键发布」（体检、增量构建、提交与双端推送）；外部单篇 `.txt` / `.md` 入库点「一键导入并生成」（复制源文件 → 自动分章 → 生成）。
 
 命令行等价流程：
 
 ```bash
-# 在项目根目录
+# 在项目根目录 lzw_page\
 python tools/deploy.py
 ```
 
 `deploy.py` 依次完成：
 1. **发布前体检**（`tools/check.py`）：校验 front matter、章号连续性、封面文件、分类封面映射与 TXT 清单；有错误直接中止
 2. **增量同步与构建**（`build.py`）：
-   - `generate_posts.py`：按 `source_config.json` 读取源文本，用 `.sync_cache.json` 记录内容哈希，只写入变更文章与封面，删除源中已移除的章节
+   - `run_split()`：若 `..\lzw\tools\正文转分章.py` 存在，先从写作工程最新正文重建 `<作品>/分章/`
+   - `generate_posts.py`：按 `source_config.json`（`local_dir: ..\lzw`）读取源文本，用 `.sync_cache.json` 记录内容哈希，只写入变更文章与封面，删除源中已移除的章节
    - `generate_txt.py`：内容不变则跳过 TXT 重写
    - `hexo generate`：默认不 `hexo clean`，依赖 `db.json` 增量生成
 3. **构建后自检**：核对 `public/index.html`、轻量索引与全文分片清单、`downloads/*.txt`、`.nojekyll` 与实际文章/分类一一对应
@@ -136,7 +159,7 @@ python tools/deploy.py
 }
 ```
 
-- **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认 `..\lzw` 指向同级写作工程（原稿目录），`build.py` 会先调用写作工程的 `tools/正文转分章.py`，用版本号最新的正文自动重建 `<作品>/分章/`（复用 `正文转txt.py` 的最新版选择与去 Markdown 规则，临时目录原子替换；某部 0 章则保留其旧分章并告警，全部 0 章则报错退出），再同步生成文章；生成的 `分章/` 已在写作工程 `.gitignore` 中忽略
+- **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认 `..\lzw`（同级写作工程原稿目录，两工程相对位置固定、整体移动后无需改配置）；若写作工程存在 `tools/正文转分章.py`，`build.py` 会先调用它，用版本号最新的正文自动重建 `<作品>/分章/`，再同步生成文章；生成的 `分章/` 已在写作工程 `.gitignore` 中忽略
 - **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
 
 切换方式：修改 `mode` 后运行 `python build.py`。另可用「一键导入并生成」把外部单篇 `.txt` / `.md` 写入 `source/_incoming/` 并注册到 `extra_sources`。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。`.source_cache/` 为历史快照副本，已加入 `.gitignore`，不再作为默认源。
@@ -148,7 +171,7 @@ python tools/deploy.py
 - `type: "dir"`（分章目录）：扫描目录下所有 `.txt` / `.md` 章节文件；同名章节优先 `.md`，否则取修改时间较新的；`.md` 的 YAML front matter 与首个 `# 标题` 会剥离并用作文章标题，正文保留 Markdown 语法，`.txt` 取首行作标题
 - `type: "single"`（整本拆章）：文件可直接指向 `.txt` / `.md`，也可指向含 `*_正文*.md` / `*_正文*.txt` 的目录；按 `第X章 标题` 标记拆章，兼容中文/阿拉伯数字、`#`/`##` 标题前缀与 `《标题》` 书名号，卷首元信息自动忽略
 
-### 一键导入并生成（推荐）
+### 一键导入并生成（外部单篇补充）
 
 双击 `tools/启动工具.bat` → 「扫描源 · 自动拆分章节」区 → **一键导入并生成**（可多选 `.txt` / `.md` 正文文件），一次完成：
 

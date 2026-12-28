@@ -31,7 +31,7 @@ CACHE_FILE = DST / ".sync_cache.json"
 
 DEFAULT_CONFIG = {
     "mode": "local",
-    "local_dir": r"D:\新建文件夹 (2)",
+    "local_dir": r"..\lzw",
     "git_url": "https://gitee.com/luoguang/luzhiwan.git",
     "git_branch": "master",
     "cache_dir": ".source_cache"
