@@ -100,7 +100,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），只拉取站点工程 `lzw_page` 并调用 `build.py` 生成；写作工程 `..\lzw` 为本地原稿，不拉取、不覆盖。加 `--no-build` 只拉取不生成。
+**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），对同级两个工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只拉取/克隆不生成。
 
 **一键生成**：双击 `..\一键生成.bat`（`..\gen.py`），把写作工程封面生成+提交，与站点工程转换/章节拆分/生成+提交串成一条龙（默认不推送，加 `--push` 推送两端）。其中步骤为：
 1. `..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面，提交写作工程
