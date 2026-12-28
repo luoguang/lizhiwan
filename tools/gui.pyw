@@ -110,6 +110,8 @@ class App:
 
         self.q = queue.Queue()
         self.busy = False
+        self.daemon = False
+        self.stopping = False
         self.proc = None
         self.buttons = []
 
@@ -135,9 +137,11 @@ class App:
         tk.Label(box, text="同步 · 体检 · 构建 · 发布", bg=CARD, fg=TEXT_3,
                  font=(FONT, 9)).pack(anchor="w")
 
-        self.dot_var = tk.StringVar(value="●")
-        self.dot = tk.Label(top, textvariable=self.dot_var, bg=CARD, fg=GREEN,
-                            font=(FONT, 11))
+        self.stop_btn = flat_button(top, "停止", self.stop_process, small=True)
+        self.stop_btn.pack(side="right", padx=(0, px(16)))
+        self.stop_btn.configure(state="disabled")
+
+        self.dot = tk.Label(top, text="●", bg=CARD, fg=GREEN, font=(FONT, 11))
         self.dot.pack(side="right", padx=(0, px(6)))
         self.task_var = tk.StringVar(value="空闲")
         tk.Label(top, textvariable=self.task_var, bg=CARD, fg=TEXT_2,
@@ -160,15 +164,17 @@ class App:
             ("全量重建", self.confirm_force, False),
             ("发布预检", lambda: self.start("预检", run_python("tools/deploy.py", "--dry-run")), False),
             ("一键发布", self.confirm_publish, True),
+            ("快速预览", self.start_dev, False),
+            ("变更摘要", lambda: self.start("变更摘要", run_python("tools/diff.py")), False),
             ("本地预览", self.start_preview, False),
             ("打开 public", lambda: self.open_path(ROOT / "public"), False),
             ("打开项目目录", lambda: self.open_path(ROOT), False),
         ]
         for i, (label, cmd, primary) in enumerate(actions):
             btn = flat_button(grid, label, cmd, primary=primary)
-            btn.grid(row=i // 4, column=i % 4, sticky="ew",
+            btn.grid(row=i // 5, column=i % 5, sticky="ew",
                      padx=px(5), pady=px(5))
-            grid.grid_columnconfigure(i % 4, weight=1)
+            grid.grid_columnconfigure(i % 5, weight=1)
             self.buttons.append(btn)
 
         # 扫描源 · 自动拆章
@@ -330,12 +336,18 @@ class App:
         self.busy = busy
         for btn in self.buttons:
             btn.configure(state="disabled" if busy else "normal")
-        self.dot.configure(fg=AMBER if busy else GREEN)
+        self.stop_btn.configure(state="normal" if self.proc and self.proc.poll() is None else "disabled")
+        self.dot.configure(fg=AMBER if (busy or (self.proc and self.proc.poll() is None)) else GREEN)
 
-    def start(self, name: str, cmd: list[str]):
+    def start(self, name: str, cmd: list[str], *, daemon: bool = False):
         if self.busy:
             return
-        self.set_busy(True)
+        self.stopping = False
+        self.daemon = daemon
+        if daemon:
+            self.dot.configure(fg=AMBER)
+        else:
+            self.set_busy(True)
         self.task_var.set(f"运行中：{name}")
         self.log_line(f"[{datetime.now():%H:%M:%S}] === {name} ===", "cmd")
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
@@ -344,7 +356,16 @@ class App:
             text=True, encoding="utf-8", errors="replace", bufsize=1,
             shell=(sys.platform == "win32"),
         )
+        self.stop_btn.configure(state="normal")
         threading.Thread(target=self.read_output, args=(self.proc,), daemon=True).start()
+
+    def stop_process(self):
+        if not self.proc or self.proc.poll() is not None:
+            return
+        self.stopping = True
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
+                       capture_output=True, shell=sys.platform == "win32")
+        self.log_line("已手动停止任务", "warn")
 
     def read_output(self, proc):
         for line in proc.stdout:
@@ -358,8 +379,14 @@ class App:
                 if isinstance(item, tuple) and item[0] == "__done__":
                     code = item[1]
                     self.proc = None
+                    self.daemon = False
                     self.set_busy(False)
+                    self.stop_btn.configure(state="disabled")
                     self.refresh_status()
+                    if self.stopping:
+                        self.stopping = False
+                        self.task_var.set("空闲")
+                        continue
                     self.task_var.set("完成" if code == 0 else f"失败（退出码 {code}）")
                     self.log_line(
                         f"[{datetime.now():%H:%M:%S}] === 结束（退出码 {code}） ===",
@@ -384,9 +411,13 @@ class App:
         if messagebox.askyesno("一键发布", "将执行体检、增量构建，并提交推送到 Gitee 与 GitHub。继续？"):
             self.start("一键发布", run_python("tools/deploy.py"))
 
+    def start_dev(self):
+        self.start("快速预览", run_python("tools/dev.py"), daemon=True)
+        self.log_line("快速预览：改动样式/模板后自动增量构建；点右上角「停止」退出", "ok")
+
     def start_preview(self):
-        self.start("本地预览", run_python("build.py", "--no-regen", "--serve"))
-        self.log_line("预览地址：http://localhost:4000/ （关闭本窗口即停止）", "ok")
+        self.start("本地预览", run_python("build.py", "--no-regen", "--serve"), daemon=True)
+        self.log_line("预览地址：http://localhost:4000/ （点右上角「停止」退出）", "ok")
 
     def open_path(self, path: Path):
         if path.is_dir():

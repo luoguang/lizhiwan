@@ -159,17 +159,54 @@ def check(built: bool = False) -> dict:
         warnings.append("generate_txt.py:BOOKS 存在多余旧项: " + ", ".join(extra_books))
 
     if built:
-        for name in ("index.html", "search-index.json", ".nojekyll"):
+        for name in ("index.html", "search-index.json", "search-index.full.json", ".nojekyll"):
             if not (PUBLIC / name).exists():
                 errors.append(f"构建产物缺失: public/{name}")
+
         idx = PUBLIC / "search-index.json"
+        items = []
         if idx.exists():
             try:
                 items = json.loads(idx.read_text(encoding="utf-8"))
                 if len(items) != len(posts):
                     warnings.append(f"search-index.json 条目数 ({len(items)}) 与文章数 ({len(posts)}) 不一致")
+                if not isinstance(items, list):
+                    errors.append("search-index.json 不是数组")
+                    items = []
             except (json.JSONDecodeError, OSError):
                 errors.append("search-index.json 无法解析")
+
+        light_paths = set()
+        for item in items:
+            p = str(item.get("path", "")).strip("/")
+            light_paths.add(p)
+            if not (PUBLIC / p / "index.html").is_file():
+                errors.append(f"搜索索引指向不存在的页面: {p}")
+            if not item.get("excerpt"):
+                warnings.append(f"搜索索引缺少正文摘录: {p}")
+            elif str(item["excerpt"]).startswith("title:"):
+                errors.append(f"搜索索引摘录含 front matter 残留: {p}")
+
+        full = PUBLIC / "search-index.full.json"
+        if full.exists():
+            try:
+                full_items = json.loads(full.read_text(encoding="utf-8"))
+                full_paths = {str(i.get("path", "")).strip("/") for i in full_items}
+                if full_paths != light_paths:
+                    errors.append("全文索引与轻量索引路径不一致")
+                empty = [str(i.get("path", "")) for i in full_items if not i.get("text")]
+                if empty:
+                    errors.append(f"全文索引存在空正文: {', '.join(empty[:5])}")
+            except (json.JSONDecodeError, OSError):
+                errors.append("search-index.full.json 无法解析")
+
+        dl = PUBLIC / "downloads"
+        actual_txt = {p.stem for p in dl.glob("*.txt")} if dl.is_dir() else set()
+        if set(books) != actual_txt:
+            errors.append(f"public/downloads 与 BOOKS 不一致: 缺 {sorted(set(books) - actual_txt)}，多 {sorted(actual_txt - set(books))}")
+        for name in sorted(actual_txt):
+            if (dl / f"{name}.txt").stat().st_size == 0:
+                errors.append(f"下载文件为空: public/downloads/{name}.txt")
 
     return {
         "ok": not errors,

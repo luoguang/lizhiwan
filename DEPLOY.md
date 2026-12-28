@@ -35,11 +35,13 @@ butterfly/
 ├── generate_txt.py        # 合并章节为单本 TXT（内容不变则跳过写入）
 ├── build.py / build.bat   # 一键同步 + 构建脚本
 └── tools/
-    ├── check.py           # 发布前/后体检
+    ├── check.py           # 发布前/后体检 + 站点一致性自检
     ├── deploy.py          # 一键发布（体检 → 构建 → 提交 → 双端推送）
+    ├── diff.py            # 章节级变更摘要（对比 HEAD，生成 commit message）
+    ├── dev.py             # 快速预览（跳过同步，监听样式/模板自动构建）
     ├── sources.py         # 扫描源管理（添加/移除/预览自动拆章）
-    ├── gui.pyw            # tkinter 本地小程序（含扫描源管理）
-    └── 启动工具.bat       # 双击启动本地小程序
+    ├── gui.pyw            # tkinter 高清桌面面板（含扫描源管理）
+    └── 启动工具.bat       # 双击启动桌面程序
 ```
 
 ## 首次部署（Gitee Pages 配置）
@@ -93,14 +95,28 @@ python tools/deploy.py
    - `generate_posts.py`：按 `source_config.json` 读取源文本，用 `.sync_cache.json` 记录内容哈希，只写入变更文章与封面，删除源中已移除的章节
    - `generate_txt.py`：内容不变则跳过 TXT 重写
    - `hexo generate`：默认不 `hexo clean`，依赖 `db.json` 增量生成
-3. **构建后自检**：核对 `public/index.html`、`search-index.json`、`.nojekyll` 与文章数
-4. `git add -A` → 自动 commit → `push origin main` → `push github main`
+3. **构建后自检**：核对 `public/index.html`、两级搜索索引、`downloads/*.txt`、`.nojekyll` 与实际文章/分类一一对应
+4. `git add -A` → 按章节变更摘要自动 commit → `push origin main` → `push github main`
 
 最后到 Gitee Pages 页面点击 **更新**（Gitee Pages 不会自动同步仓库变更）。
 
 常用参数：`python tools/deploy.py --dry-run`（只体检+构建，不提交推送）；`python build.py --serve`（本地 4000 预览）；`python build.py --force`（全量重写文章与封面并 `hexo clean`）。
 
-体检当前会报出 `_config.butterfly.yml` 中 `category_per_img` 的旧书名漂移（缺少「温柔予你 / 漫长的失踪 / 碎瓷无声」，多余「无期之笼 / 落瓷」），属警告不阻断发布，修正后即可消除。
+### 快速预览与变更摘要
+
+- **快速预览**（`python tools/dev.py`，面板「快速预览」）：跳过 `generate_posts.py` / `generate_txt.py`，只监听 `source/css`、`source/js`、`layout`、`scripts` 与 `_config*.yml`，改动后自动跑 `hexo generate`；同时输出局域网地址（`http://<本机IP>:4000/lizhiwan/`）方便手机真机看移动端排版。预览与「本地预览」均为常驻任务，点顶栏「停止」退出。
+- **变更摘要**（`python tools/diff.py`，面板「变更摘要」）：对比 `HEAD` 与当前 `source/_posts`，列出新增/修改/删除章节；`--message` 输出单行 commit message（已接入 `deploy.py`），`--json` 供程序消费，`--ref HEAD~1` 可对比更早提交。
+
+### 正文级搜索
+
+`scripts/search-index.js` 产出两级索引：
+
+| 文件 | 内容 | 体积 | 加载时机 |
+|---|---|---|---|
+| `search-index.json` | 标题 / 分类 / 标签 / 前 180 字摘录 / 字数 | ~48 KB | 搜索框聚焦即加载 |
+| `search-index.full.json` | 全部章节正文纯文本 | ~1.7 MB | 输入 ≥2 字时按需懒加载一次 |
+
+搜索结果按「标题命中 → 分类/标签 → 摘要/正文」排序，正文命中展示关键词上下文片段并高亮，不会拖慢首屏。
 
 ## 关键配置说明
 

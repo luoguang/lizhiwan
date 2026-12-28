@@ -7,6 +7,10 @@
   var ROOT = '/lizhiwan/';
   var indexData = null;
   var indexPromise = null;
+  var fullData = null;
+  var fullPromise = null;
+  var metaByPath = {};
+  var searchSeq = 0;
 
   function loadIndex() {
     if (indexPromise) return indexPromise;
@@ -14,6 +18,8 @@
       .then(function (response) { return response.ok ? response.json() : []; })
       .then(function (data) {
         indexData = Array.isArray(data) ? data : [];
+        metaByPath = {};
+        indexData.forEach(function (item) { metaByPath[item.path] = item; });
         return indexData;
       })
       .catch(function () {
@@ -21,6 +27,21 @@
         return indexData;
       });
     return indexPromise;
+  }
+
+  function loadFull() {
+    if (fullPromise) return fullPromise;
+    fullPromise = fetch(ROOT + 'search-index.full.json')
+      .then(function (response) { return response.ok ? response.json() : []; })
+      .then(function (data) {
+        fullData = Array.isArray(data) ? data : [];
+        return fullData;
+      })
+      .catch(function () {
+        fullData = [];
+        return fullData;
+      });
+    return fullPromise;
   }
 
   function hrefFor(item) {
@@ -47,8 +68,8 @@
 
     var input = document.createElement('input');
     input.type = 'search';
-    input.placeholder = '搜索书名 / 章节';
-    input.setAttribute('aria-label', '搜索书名或章节');
+    input.placeholder = '搜索书名 / 章节 / 正文';
+    input.setAttribute('aria-label', '搜索书名、章节或正文');
     input.autocomplete = 'off';
 
     box.appendChild(icon);
@@ -70,7 +91,7 @@
       results.removeAttribute('data-hide');
     }
 
-    function makeLink(item, titleText, countText, withCategory) {
+    function makeLink(item, titleText, countText, withCategory, snippet) {
       var link = document.createElement('a');
       link.className = 'xhs-search-item';
       link.href = hrefFor(item);
@@ -94,7 +115,29 @@
         link.appendChild(count);
       }
 
+      if (snippet) link.appendChild(snippet);
       return link;
+    }
+
+    function snippetFor(text, q) {
+      var s = String(text || '');
+      var idx = s.toLowerCase().indexOf(q.toLowerCase());
+      if (idx < 0) return null;
+      var start = Math.max(0, idx - 22);
+      var end = Math.min(s.length, idx + q.length + 46);
+      var frag = document.createDocumentFragment();
+      if (start > 0) frag.appendChild(document.createTextNode('…'));
+      frag.appendChild(document.createTextNode(s.slice(start, idx)));
+      var mark = document.createElement('mark');
+      mark.className = 'xhs-search-hit';
+      mark.textContent = s.slice(idx, idx + q.length);
+      frag.appendChild(mark);
+      frag.appendChild(document.createTextNode(s.slice(idx + q.length, end)));
+      if (end < s.length) frag.appendChild(document.createTextNode('…'));
+      var div = document.createElement('div');
+      div.className = 'xhs-search-snippet';
+      div.appendChild(frag);
+      return div;
     }
 
     function renderOverview() {
@@ -120,25 +163,70 @@
       });
     }
 
+    function scoreItem(item, q) {
+      if (String(item.title || '').toLowerCase().indexOf(q) > -1) return 0;
+      if (String(item.category || '').toLowerCase().indexOf(q) > -1 ||
+          (item.tags || []).some(function (t) { return String(t).toLowerCase().indexOf(q) > -1; })) return 1;
+      if (String(item.excerpt || '').toLowerCase().indexOf(q) > -1) return 2;
+      return 99;
+    }
+
     function renderMatches(query) {
-      var q = query.toLowerCase();
-      var matches = (indexData || []).filter(function (item) {
-        return String(item.title || '').toLowerCase().indexOf(q) > -1 ||
-          String(item.category || '').toLowerCase().indexOf(q) > -1;
+      var q = query.trim().toLowerCase();
+      var seq = ++searchSeq;
+      var byPath = {};
+      var rankOf = {};
+      var fullText = {};
+
+      (indexData || []).forEach(function (item) {
+        var rank = scoreItem(item, q);
+        if (rank < 99) {
+          byPath[item.path] = item;
+          rankOf[item.path] = rank;
+        }
       });
 
-      results.innerHTML = '';
-      if (!matches.length) {
-        var empty = document.createElement('div');
-        empty.className = 'xhs-search-empty';
-        empty.textContent = '没有找到相关章节';
-        results.appendChild(empty);
-        return;
+      function paint() {
+        if (seq !== searchSeq) return;
+        var paths = Object.keys(byPath).sort(function (a, b) {
+          return (rankOf[a] || 0) - (rankOf[b] || 0);
+        });
+        results.innerHTML = '';
+        if (!paths.length) {
+          var empty = document.createElement('div');
+          empty.className = 'xhs-search-empty';
+          empty.textContent = '没有找到相关章节';
+          results.appendChild(empty);
+          return;
+        }
+        paths.slice(0, 12).forEach(function (path) {
+          var item = byPath[path];
+          var rank = rankOf[path] || 0;
+          var snippet = rank >= 2 ? snippetFor(fullText[path] || item.excerpt || '', query) : null;
+          results.appendChild(makeLink(item, item.title, '', true, snippet));
+        });
       }
 
-      matches.slice(0, 12).forEach(function (item) {
-        results.appendChild(makeLink(item, item.title, ''));
-      });
+      paint();
+      // Full-text index is ~1.7MB; load lazily only for real queries.
+      if (q.length >= 2) {
+        loadFull().then(function () {
+          if (seq !== searchSeq) return;
+          (fullData || []).forEach(function (f) { fullText[f.path] = f.text; });
+          var added = false;
+          (fullData || []).forEach(function (f) {
+            if (String(f.text || '').toLowerCase().indexOf(q) < 0) return;
+            if (rankOf[f.path] === undefined && metaByPath[f.path]) {
+              byPath[f.path] = metaByPath[f.path];
+              rankOf[f.path] = 3;
+              added = true;
+            } else if (rankOf[f.path] === 2) {
+              added = true;
+            }
+          });
+          if (added) paint();
+        });
+      }
     }
 
     function update() {

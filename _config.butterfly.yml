@@ -88,8 +88,9 @@ category_img:
 category_per_img:
   - 回声囚笼: /images/covers/echo-cage.png
   - 金鱼还在: /images/covers/goldfish.png
-  - 无期之笼: /images/covers/wuqi-cage.png
-  - 落瓷: /images/covers/luoci.png
+  - 温柔予你: /images/covers/wenrou.png
+  - 漫长的失踪: /images/covers/manchang.png
+  - 碎瓷无声: /images/covers/suici.png
 
 # The background image of footer
 footer_img: false

@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from check import check as run_check
+from diff import message as diff_message
 import build as site_build
 
 
@@ -34,13 +35,8 @@ def git(args: list[str]) -> str:
 
 
 def commit_message() -> str:
-    staged = git(["diff", "--cached", "--name-status"])
-    posts = [line for line in staged.splitlines() if line.split("\t")[-1].startswith("source/_posts/")]
-    added = sum(1 for line in posts if line.startswith("A"))
-    modified = sum(1 for line in posts if line.startswith("M"))
-    deleted = sum(1 for line in posts if line.startswith("D"))
-    parts = [f"更新站点: 新增 {added} / 修改 {modified} / 删除 {deleted} 章"] if posts else ["更新站点配置"]
-    return "；".join(parts)
+    """Commit message generated from chapter-level diff against HEAD."""
+    return diff_message()
 
 
 def deploy(dry_run=False, clean=False, force=False, log=print) -> dict:
