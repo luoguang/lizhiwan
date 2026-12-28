@@ -8,6 +8,7 @@ Usage:
     python build.py --no-regen # skip post regeneration, just build
 """
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -23,11 +24,26 @@ def run(cmd, cwd=ROOT):
         raise RuntimeError(f"Command failed with exit code {result.returncode}: {cmd[0]}")
 
 
+def run_split():
+    """调用写作工程内的分章脚本，从最新正文生成 分章/。"""
+    cfg_file = ROOT / "source_config.json"
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8")) if cfg_file.exists() else {}
+    src = Path(cfg.get("local_dir", "")).expanduser()
+    if not src.is_absolute():
+        src = ROOT / src
+    script = src / "tools" / "正文转分章.py"
+    if script.is_file():
+        run([sys.executable, script])
+    else:
+        print(f"\n>>> 跳过分章转换（未找到 {script}）")
+
+
 def build(clean=False, regen=True, force=False, serve=False):
     if not HEXO.exists():
         raise RuntimeError("Hexo not found. Run `npm install` in the project root first.")
 
     if regen:
+        run_split()
         cmd = [sys.executable, ROOT / "generate_posts.py"]
         if force:
             cmd.append("--force")

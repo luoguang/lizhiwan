@@ -129,17 +129,17 @@ python tools/deploy.py
 ```json
 {
   "mode": "local",
-  "local_dir": ".source_cache",
+  "local_dir": "..\\lzw",
   "git_url": "https://gitee.com/luoguang/luzhiwan.git",
   "git_branch": "master",
   "cache_dir": ".source_cache"
 }
 ```
 
-- **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认指向 `.source_cache`（发布端自带的内容快照，含 71 章与封面），与写作工程解耦，写作工程清理中间产物不会影响发布端
+- **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认 `..\lzw` 指向同级写作工程（原稿目录），`build.py` 会先调用写作工程的 `tools/正文转分章.py`，用版本号最新的正文自动重建 `<作品>/分章/`（复用 `正文转txt.py` 的最新版选择与去 Markdown 规则，临时目录原子替换；某部 0 章则保留其旧分章并告警，全部 0 章则报错退出），再同步生成文章；生成的 `分章/` 已在写作工程 `.gitignore` 中忽略
 - **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
 
-切换方式：修改 `mode` 后运行 `python build.py`。新稿入库走「一键导入并生成」（写入 `source/_incoming/` 并注册到 `extra_sources`），而不是直接依赖写作工程目录。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。缓存目录 `.source_cache/` 已加入 `.gitignore`，不会提交到仓库。
+切换方式：修改 `mode` 后运行 `python build.py`。另可用「一键导入并生成」把外部单篇 `.txt` / `.md` 写入 `source/_incoming/` 并注册到 `extra_sources`。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。`.source_cache/` 为历史快照副本，已加入 `.gitignore`，不再作为默认源。
 
 ### 源格式
 

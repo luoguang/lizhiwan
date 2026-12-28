@@ -1,6 +1,6 @@
 {
   "mode": "local",
-  "local_dir": ".source_cache",
+  "local_dir": "..\\lzw",
   "git_url": "https://gitee.com/luoguang/luzhiwan.git",
   "git_branch": "master",
   "cache_dir": ".source_cache",
