@@ -81,7 +81,7 @@ def deploy(dry_run=False, clean=False, force=False, log=print) -> dict:
     log("      origin (Gitee) 已推送")
     git(["push", "github", "main"])
     log("      github (GitHub) 已推送，Actions 将自动构建")
-    log("发布完成。Gitee Pages 请到仓库 Pages 页面手动点「更新」。")
+    log("发布完成。GitHub Actions 将自动构建上线（仓库 → Actions 查看进度）。")
     return {"status": "published", "check": result, "message": msg}
 
 

@@ -1,6 +1,6 @@
 # 小说成稿站 · 静态站点部署文档
 
-本文档说明本项目如何把写作工程同步过来的成稿构建并部署到 Gitee Pages / GitHub Pages。写作工程与站点工程同级、相对位置固定，站点工程只做同步、构建与发布。
+本文档说明本项目如何把写作工程同步过来的成稿构建并部署到 GitHub Pages。写作工程与站点工程同级、相对位置固定，站点工程只做同步、构建与发布。
 
 ## 站点信息
 
@@ -12,7 +12,8 @@
 | 源码分支 | `main` |
 | Gitee 部署分支 / 目录 | `main` / `/public` |
 | GitHub 部署方式 | GitHub Actions（`.github/workflows/deploy.yml`） |
-| 访问地址 | https://luoguang.gitee.io/lizhiwan/ ｜ https://luoguang.github.io/lizhiwan/ |
+| 线上访问地址 | https://luoguang.github.io/lizhiwan/ |
+| Gitee Pages | 服务已下线，Gitee 仓库仅作代码备份 |
 
 ## 工程路径约定
 
@@ -66,21 +67,6 @@ lzw_page/
     └── 启动工具.bat       # 双击启动桌面程序
 ```
 
-## 首次部署（Gitee Pages 配置）
-
-1. 推送 `main` 分支到 Gitee（见下方「更新站点」）
-2. 打开仓库页面 → **服务** → **Gitee Pages**
-3. 配置如下：
-   - **部署分支**：`main`
-   - **部署目录**：`/public`
-   - **HTTPS**：勾选（如可用）
-4. 点击 **启动**，等待构建完成
-5. 访问 https://luoguang.gitee.io/lizhiwan/ 验证
-
-> 若 Gitee Pages 的「部署目录」不接受 `/public`，需要改用只含静态文件的独立分支方案：
-> 把 `public/` 内容提交到 `gh-pages` 分支根目录，并将部署分支改为 `gh-pages`。
-> 出现样式丢失（CSS 404）时优先检查此项。
-
 ## 部署到 GitHub Pages
 
 GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages 源为 **GitHub Actions**（见 `.github/workflows/deploy.yml`）。推送 `main` 后工作流自动执行：
@@ -111,7 +97,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 4. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
 5. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
 6. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
-7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main` 与 `github main`（Gitee Pages 需手动点「更新」）
+7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
 
 加 `--no-commit` 只生成不 commit 不 push，`--no-push` 生成并 commit 但不 push 站点工程，`--no-install` 跳过依赖自动安装，`--env-only` 只做环境自检与依赖准备。push 失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
@@ -136,7 +122,7 @@ python tools/deploy.py
 3. **构建后自检**：核对 `public/index.html`、轻量索引与全文分片清单、`downloads/*.txt`、`.nojekyll` 与实际文章/分类一一对应
 4. `git add -A` → 按章节变更摘要自动 commit → `push origin main` → `push github main`
 
-最后到 Gitee Pages 页面点击 **更新**（Gitee Pages 不会自动同步仓库变更）。
+推送 `github main` 后无需手动更新，GitHub Actions 自动构建上线（仓库 → **Actions** 查看进度，约 2–4 分钟）。
 
 常用参数：`python tools/deploy.py --dry-run`（只体检+构建，不提交推送）；`python build.py --serve`（本地 4000 预览）；`python build.py --force`（全量重写文章与封面并 `hexo clean`）。
 
@@ -211,10 +197,10 @@ python tools/deploy.py
 
 ### 子路径部署
 
-站点部署在 `https://luoguang.gitee.io/lizhiwan/`，含子路径 `/lizhiwan/`，因此 `_config.yml` 中：
+站点部署在 `https://luoguang.github.io/lizhiwan/`，含子路径 `/lizhiwan/`，因此 `_config.yml` 中：
 
 ```yaml
-url: https://luoguang.gitee.io/lizhiwan/
+url: https://luoguang.github.io/lizhiwan/
 root: /lizhiwan/
 ```
 
@@ -258,13 +244,13 @@ hexo server -p 4000
 ## 常见问题
 
 **Q：部署后样式丢失 / CSS 404**
-A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan/` 前缀。重新 `python build.py` 并确保 Gitee Pages 部署目录为 `/public`。
+A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan/` 前缀，重新 `python build.py` 后推送 `github main`。
 
-**Q：Gitee Pages 更新后仍是旧内容**
-A：Gitee Pages 有缓存，需要在 Pages 页面手动点「更新」，并等待 1-2 分钟。浏览器可用 Ctrl+F5 强制刷新。
+**Q：GitHub 页面仍是旧内容**
+A：确认 `github/main` 已推送，等待 Actions 构建约 2–4 分钟，浏览器 Ctrl+F5 强制刷新。Gitee Pages 已下线，无需（也无法）在 Gitee 点「更新」。
 
 **Q：新增小说怎么办**
 A：在 `generate_posts.py` 的 `build_novels()` 中新增一项，指定 `name`、`type`（`dir` 或 `single`）、`chapters` 路径、`cover_dir`、`cover_file` 和 `date`。同步检查这几处：`generate_txt.py:BOOKS`、`layout/index.pug` 的 `order` 与副标题、`_config.butterfly.yml` 的 `category_per_img`、`source/js/continue-reading.js` 的 `NOVELS`。
 
 **Q：`master` 和 `main` 分支有什么区别**
-A：内容基本相同。`master` 的 `.gitignore` 忽略 `public/`，只存源码；`main` 不忽略 `public/`，额外提交静态站点供 Gitee Pages 部署。日常更新只需推送 `main`。
+A：内容基本相同。`master` 的 `.gitignore` 忽略 `public/`，只存源码；`main` 不忽略 `public/`，额外提交静态站点产物。线上部署由 GitHub Actions 从 `main` 的 `source/_posts` 自动构建，日常更新只需推送 `main`。
