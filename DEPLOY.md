@@ -20,10 +20,11 @@
 
 ```
 D:\code\luzhiwan\                 # 总控目录
-├── 一键拉取.bat / pull.py        # 拉取站点工程 + 自动生成站点
-├── 一键生成.bat / gen.py         # 封面生成+提交，转换/拆章/生成+提交
-├── 一键推送.bat / push.py        # 提交并推送总控/写作/站点三个工程
-├── lzw\                          # 写作工程（原稿，不参与 git 拉取）
+├── tools\                        # 总控脚本目录
+│   ├── 一键拉取.bat / pull.py    # 拉取/克隆两个工程 + 自动生成站点
+│   ├── 一键生成.bat / gen.py     # 封面生成+提交，转换/拆章/生成+提交
+│   └── 一键推送.bat / push.py    # 提交并推送总控/写作/站点三个工程
+├── lzw\                          # 写作工程（原稿）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
 └── lzw_page\                     # 站点发布工程（本目录）
     ├── build.bat / build.py      # 分章 → 同步 → 生成
@@ -100,9 +101,9 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），对同级两个工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只拉取/克隆不生成。
+**总控入口（先同步远端）**：双击 `..\tools\一键拉取.bat`（`..\tools\pull.py`），对同级两个工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只拉取/克隆不生成。
 
-**一键生成**：双击 `..\一键生成.bat`（`..\gen.py`），完整流程 6 步：
+**一键生成**：双击 `..\tools\一键生成.bat`（`..\tools\gen.py`），完整流程 6 步：
 1. **前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（有仓库 pull、无仓库 clone）；两个工程齐全先走 `push.py --no-build`（一键推送已有改动，不重复构建）
 2. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
 3. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
