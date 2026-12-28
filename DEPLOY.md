@@ -102,9 +102,15 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 **总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），对同级两个工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只拉取/克隆不生成。
 
-**一键生成**：双击 `..\一键生成.bat`（`..\gen.py`），把写作工程封面生成+提交，与站点工程转换/章节拆分/生成+提交串成一条龙（默认不推送，加 `--push` 推送两端）。其中步骤为：
-1. `..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面，提交写作工程
-2. `build.py` 调用 `..\lzw\tools\正文转分章.py`（最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`），再由 `generate_posts.py`、`generate_txt.py`、`hexo generate` 生成站点，提交站点工程
+**一键生成**：双击 `..\一键生成.bat`（`..\gen.py`），完整流程 6 步：
+1. **前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（有仓库 pull、无仓库 clone）；两个工程齐全先走 `push.py --no-build`（一键推送已有改动，不重复构建）
+2. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
+3. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
+4. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
+5. **提交两个仓库代码**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才提交
+6. **推送 page**：`lzw_page` 推送 `origin main` 与 `github main`（Gitee Pages 需手动点「更新」）
+
+加 `--no-commit` 只生成不提交不推送，`--no-push` 生成并提交但不推送 page。推送失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
