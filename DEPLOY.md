@@ -21,6 +21,7 @@
 ```
 D:\code\luzhiwan\                 # 总控目录
 ├── 一键拉取.bat / pull.py        # 拉取站点工程 + 自动生成站点
+├── 一键生成.bat / gen.py         # 封面生成+提交，转换/拆章/生成+提交
 ├── 一键推送.bat / push.py        # 提交并推送总控/写作/站点三个工程
 ├── lzw\                          # 写作工程（原稿，不参与 git 拉取）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
@@ -100,6 +101,10 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 ## 更新站点（日常流程）
 
 **总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\pull.py`），只拉取站点工程 `lzw_page` 并调用 `build.py` 生成；写作工程 `..\lzw` 为本地原稿，不拉取、不覆盖。加 `--no-build` 只拉取不生成。
+
+**一键生成**：双击 `..\一键生成.bat`（`..\gen.py`），把写作工程封面生成+提交，与站点工程转换/章节拆分/生成+提交串成一条龙（默认不推送，加 `--push` 推送两端）。其中步骤为：
+1. `..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面，提交写作工程
+2. `build.py` 调用 `..\lzw\tools\正文转分章.py`（最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`），再由 `generate_posts.py`、`generate_txt.py`、`hexo generate` 生成站点，提交站点工程
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
