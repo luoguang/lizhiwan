@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var ROOT = '/lizhiwan/';
+  var ROOT = (document.querySelector('meta[name="site-root"]') || {}).content || '/lizhiwan/';
   var indexData = null;
   var indexPromise = null;
   var manifestPromise = null;

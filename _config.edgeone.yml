@@ -1,0 +1,6 @@
+# EdgeOne Makers 国内镜像覆盖配置
+# 用法: npx hexo generate --config _config.yml,_config.edgeone.yml
+# 绑定自定义域名后，只需改下面的 url
+url: https://lizhiwan-wuv1srpi.edgeone.run
+root: /
+public_dir: public_edgeone

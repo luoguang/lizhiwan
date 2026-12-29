@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var ROOT = '/lizhiwan/';
+  var ROOT = (document.querySelector('meta[name="site-root"]') || {}).content || '/lizhiwan/';
 
   function countChapters(list) {
     var current = list.querySelectorAll('.article-sort-item:not(.year)').length;

@@ -35,6 +35,7 @@ jobs:
         run: |
           npx hexo clean
           npx hexo generate
+          touch public/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var HOME = '/lizhiwan/';
+  var HOME = (document.querySelector('meta[name="site-root"]') || {}).content || '/lizhiwan/';
 
   function isHomePage() {
     var path = window.location.pathname.replace(/\/index\.html$/, '/');

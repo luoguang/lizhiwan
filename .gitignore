@@ -8,3 +8,4 @@ node_modules/
 _multiconfig.yml
 .sync_cache.json
 __pycache__/
+public_edgeone/
