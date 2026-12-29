@@ -90,16 +90,16 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 **总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
 
-**一键生成（小白模式）**：双击 `..\一键生成.bat`（`..\tools\gen.py`），干净环境也能一键式运行，完整流程 7 步：
+**一键生成（小白模式）**：双击 `..\一键生成.bat`（`..\tools\gen.py`），先询问「是否推送到远端？[Y/n]（默认 Y）」，再一键式运行完整 7 步；选 `n` 则全程不 push，仅本地生成与 commit：
 1. **环境自检**：检查 `git` / `node` / `npm`，缺失时打印安装链接并中止
-2. **子工程前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（pull / clone）；两个工程齐全先走 `push.py --no-build`（push 已有改动，不重复构建）
+2. **子工程前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（pull / clone）；两个工程齐全，选推送走 `push.py --no-build`（push 已有改动，不重复构建），选不推送走 `pull.py --no-build`（只 `pull --ff-only`）
 3. **依赖准备**：缺 Pillow 自动 `pip install pillow`；缺 `node_modules` 自动 `npm ci` / `npm install`
 4. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
 5. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
 6. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
-7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
+7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit；选推送时才 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
 
-加 `--no-commit` 只生成不 commit 不 push，`--no-push` 生成并 commit 但不 push 站点工程，`--no-install` 跳过依赖自动安装，`--env-only` 只做环境自检与依赖准备。push 失败时自动交替尝试直连（应对代理 502），最多 4 次。
+加 `--ask-push` 运行前询问是否推送（`一键生成.bat` 默认传入），`--push` 明确推送不询问，`--no-push` 全程不 push（前置同步也改 pull），`--no-commit` 只生成不 commit 不 push，`--no-install` 跳过依赖自动安装，`--env-only` 只做环境自检与依赖准备。push 失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
