@@ -1074,14 +1074,14 @@ css_prefix: true
 # Insert the code to head (before '</head>' tag) and the bottom (before '</body>' tag)
 inject:
   head:
-    - <link rel="stylesheet" href="__ROOT__css/mobile.css">
-    - <link rel="stylesheet" href="__ROOT__css/continue-reading.css">
-    - <link rel="stylesheet" href="__ROOT__css/xhs-style.css">
+    - <link rel="stylesheet" href="/lizhiwan/css/mobile.css">
+    - <link rel="stylesheet" href="/lizhiwan/css/continue-reading.css">
+    - <link rel="stylesheet" href="/lizhiwan/css/xhs-style.css">
   bottom:
-    - <script src="__ROOT__js/continue-reading.js"></script>
-    - <script src="__ROOT__js/back-button.js"></script>
-    - <script src="__ROOT__js/book-tabs.js"></script>
-    - <script src="__ROOT__js/xhs-ui.js"></script>
+    - <script src="/lizhiwan/js/continue-reading.js"></script>
+    - <script src="/lizhiwan/js/back-button.js"></script>
+    - <script src="/lizhiwan/js/book-tabs.js"></script>
+    - <script src="/lizhiwan/js/xhs-ui.js"></script>
 
 # CDN Settings
 # Don't modify the following settings unless you know how they work

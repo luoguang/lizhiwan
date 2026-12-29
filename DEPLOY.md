@@ -13,8 +13,6 @@
 | Gitee 部署分支 / 目录 | `main` / `/public` |
 | GitHub 部署方式 | GitHub Actions（`.github/workflows/deploy.yml`） |
 | 线上访问地址 | https://luoguang.github.io/lizhiwan/ |
-| EdgeOne 项目 / 域名 | `luzhiwan` / `lizhiwan-wuv1srpi.edgeone.run`（国内镜像） |
-| EdgeOne 部署方式 | Git 自动部署（Gitee `main`，配置 `_config.edgeone.yml`） |
 | Gitee Pages | 服务已下线，Gitee 仓库仅作代码备份 |
 
 ## 工程路径约定
@@ -51,12 +49,9 @@ lzw_page/
 │   └── categories|tags/   # 分类、标签页
 ├── layout/index.pug       # 首页覆写：小红书风格作品卡片
 ├── scripts/search-index.js # Generator：生成轻量索引与分片全文索引
-├── scripts/inject-root.js # 按 config.root 替换主题注入中的 __ROOT__
 ├── themes/butterfly/      # Butterfly 5.7.2 主题源码
 ├── public/                # hexo generate 生成的静态站点（GitHub Pages 部署内容）
-├── public_edgeone/        # EdgeOne 构建产物（gitignore，不提交）
 ├── _config.yml            # 站点配置（URL、root、主题）
-├── _config.edgeone.yml    # EdgeOne 覆盖配置（root: /、public_dir）
 ├── _config.butterfly.yml  # 主题配置（导航、分类封面、样式注入）
 ├── generate_posts.py      # 从源小说增量同步文章（哈希缓存 .sync_cache.json）
 ├── generate_txt.py        # 合并章节为单本 TXT（内容不变则跳过写入）
@@ -91,29 +86,6 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 > GitHub Pages 分支部署的部署目录只能是 `/` 或 `/docs`，因此这里用 Actions 制品部署（`public/` 直接作为站点根目录），无需额外配置。
 
-## 部署到 EdgeOne Makers（国内镜像）
-
-腾讯云 EdgeOne Makers（控制台 https://console.cloud.tencent.com/edgeone/makers ）负责国内快速访问，源码仍以 Gitee `lizhiwan_post` 的 `main` 分支为准，**push 到 `origin main` 即自动重新构建上线**，与 `一键生成.bat` / `一键发布` 完全兼容，无需额外操作。
-
-控制台项目 `luzhiwan` 的构建配置：
-
-| 项 | 值 |
-|---|---|
-| 代码源 | `https://gitee.com/luoguang/lizhiwan_post.git`，分支 `main` |
-| 构建命令 | `npm ci && npx hexo clean --config _config.yml,_config.edgeone.yml && npx hexo generate --config _config.yml,_config.edgeone.yml` |
-| 输出目录 | `public_edgeone` |
-
-原理：GitHub Pages 部署在 `/lizhiwan/` 子路径，EdgeOne 部署在站点根 `/`。`_config.edgeone.yml` 覆盖 `root: /`、`url` 与 `public_dir`；`head.pug` 输出 `meta[name="site-root"]`，`source/js/*.js` 从该 meta 读取站点根路径；`scripts/inject-root.js` 在 `before_generate` 阶段把 `_config.butterfly.yml` 注入路径中的 `__ROOT__` 替换为当前 `config.root`。因此同一套源码可产出两套路径正确、互不干扰的静态站点。
-
-> 默认 `*.edgeone.run` 项目域名的预览链接有效期 3 小时，直接访问裸域名返回 401（`eo_time missing`），需在控制台点「预览」刷新；要长期稳定访问请绑定自定义域名（大陆节点需 ICP 备案；选「全球（不含中国大陆）」免备案但大陆访问可能 401）。绑定后把 `_config.edgeone.yml` 的 `url` 改为新域名并提交即可。
-
-本地手动验证两套产物：
-
-```bash
-npx hexo clean && npx hexo generate
-npx hexo clean --config _config.yml,_config.edgeone.yml && npx hexo generate --config _config.yml,_config.edgeone.yml
-```
-
 ## 更新站点（日常流程）
 
 **总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
@@ -125,7 +97,7 @@ npx hexo clean --config _config.yml,_config.edgeone.yml && npx hexo generate --c
 4. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
 5. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
 6. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
-7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main`（Gitee 备份并触发 EdgeOne 国内镜像自动构建）与 `github main`（触发 Actions 自动上线）
+7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit，再 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
 
 加 `--no-commit` 只生成不 commit 不 push，`--no-push` 生成并 commit 但不 push 站点工程，`--no-install` 跳过依赖自动安装，`--env-only` 只做环境自检与依赖准备。push 失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
