@@ -1,11 +1,11 @@
 """One-click build: regenerate posts from source novels, then build the Hexo site.
 
 Usage:
-    python build.py            # incremental sync + hexo generate
-    python build.py --serve    # build, then start local preview server
-    python build.py --clean    # clean public before generate
-    python build.py --force    # rewrite all generated posts and clean public
-    python build.py --no-regen # skip post regeneration, just build
+    python tools/build.py            # incremental sync + hexo generate
+    python tools/build.py --serve    # build, then start local preview server
+    python tools/build.py --clean    # clean public before generate
+    python tools/build.py --force    # rewrite all generated posts and clean public
+    python tools/build.py --no-regen # skip post regeneration, just build
 """
 import argparse
 import json
@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 HEXO = ROOT / "node_modules" / ".bin" / ("hexo.cmd" if sys.platform == "win32" else "hexo")
 
 
@@ -44,12 +44,12 @@ def build(clean=False, regen=True, force=False, serve=False):
 
     if regen:
         run_split()
-        cmd = [sys.executable, ROOT / "generate_posts.py"]
+        cmd = [sys.executable, ROOT / "tools" / "generate_posts.py"]
         if force:
             cmd.append("--force")
         run(cmd)
 
-    run([sys.executable, ROOT / "generate_txt.py"])
+    run([sys.executable, ROOT / "tools" / "generate_txt.py"])
 
     if clean or force:
         run([HEXO, "clean"])

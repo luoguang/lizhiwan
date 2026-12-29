@@ -28,11 +28,10 @@ D:\code\luzhiwan\                 # lzw_cmd 父工程
 ├── lzw\                          # 子工程：写作工程（原稿）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
 └── lzw_page\                     # 子工程：站点发布工程（本目录）
-    ├── build.bat / build.py      # 分章 → 同步 → 生成
     └── tools\deploy.py           # 主发布入口（体检 → 构建 → commit → 双端 push）
 ```
 
-主发布链路路径：`..\lzw`（原稿，由 `source_config.json:local_dir` 指定）→ `build.py`（调用写作工程分章脚本、生成 `source/_posts` 与 `public/`）→ `tools\deploy.py`（提交并推送 `origin` / `github`）。所有脚本以自身位置定位项目根，不依赖当前工作目录。
+主发布链路路径：`..\lzw`（原稿，由 `source_config.json:local_dir` 指定）→ `tools\build.py`（调用写作工程分章脚本、生成 `source/_posts` 与 `public/`）→ `tools\deploy.py`（提交并推送 `origin` / `github`）。所有脚本以自身位置定位项目根，不依赖当前工作目录。
 
 ## 目录结构
 
@@ -51,10 +50,11 @@ lzw_page/
 ├── public/                # hexo generate 生成的静态站点（GitHub Pages 部署内容）
 ├── _config.yml            # 站点配置（URL、root、主题）
 ├── _config.butterfly.yml  # 主题配置（导航、分类封面、样式注入）
-├── generate_posts.py      # 从源小说增量同步文章（哈希缓存 .sync_cache.json）
-├── generate_txt.py        # 合并章节为单本 TXT（内容不变则跳过写入）
-├── build.py / build.bat   # 一键同步 + 构建脚本
 └── tools/
+    ├── build.py           # 一键同步 + 构建脚本（分章 → 同步文章 → 合并 TXT → hexo generate）
+    ├── build.bat          # 双击运行 tools/build.py
+    ├── generate_posts.py  # 从源小说增量同步文章（哈希缓存 .sync_cache.json）
+    ├── generate_txt.py    # 合并章节为单本 TXT（内容不变则跳过写入）
     ├── check.py           # 发布前/后体检 + 站点一致性自检
     ├── deploy.py          # 一键发布（体检 → 构建 → 提交 → 双端推送）
     ├── diff.py            # 章节级变更摘要（对比 HEAD，生成 commit message）
@@ -72,7 +72,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 3. `hexo clean && hexo generate` 构建
 4. 上传 `public/` 为 Pages 制品并部署
 
-> 注意：CI **不运行** `generate_posts.py`，直接以仓库中已提交的 `source/_posts` 为构建源。源内容有更新时，先在本地运行 `python build.py` 完成同步并提交，两端站点才会一致。
+> 注意：CI **不运行** `generate_posts.py`，直接以仓库中已提交的 `source/_posts` 为构建源。源内容有更新时，先在本地运行 `python tools/build.py` 完成同步并提交，两端站点才会一致。
 
 查看进度：仓库 → **Actions** → **Deploy to GitHub Pages**。首次运行约需 2-4 分钟。
 
@@ -127,7 +127,7 @@ python tools/deploy.py
 
 推送 `github main` 后无需手动更新，GitHub Actions 自动构建上线（仓库 → **Actions** 查看进度，约 2–4 分钟）。
 
-常用参数：`python tools/deploy.py --dry-run`（只体检+构建，不提交推送）；`python build.py --serve`（本地 4000 预览）；`python build.py --force`（全量重写文章与封面并 `hexo clean`）。
+常用参数：`python tools/deploy.py --dry-run`（只体检+构建，不提交推送）；`python tools/build.py --serve`（本地 4000 预览）；`python tools/build.py --force`（全量重写文章与封面并 `hexo clean`）。
 
 ### 快速预览与变更摘要
 
@@ -165,7 +165,7 @@ python tools/deploy.py
 - **`mode: "local"`**：从 `local_dir` 读取各部小说的分章与封面；相对路径按项目根目录解析。默认 `..\lzw`（同级写作工程原稿目录，两工程相对位置固定、整体移动后无需改配置）；若写作工程存在 `tools/正文转分章.py`，`build.py` 会先调用它，用版本号最新的正文自动重建 `<作品>/分章/`，再同步生成文章；生成的 `分章/` 已在写作工程 `.gitignore` 中忽略
 - **`mode: "git"`**：把 `git_url` 克隆/拉取到 `cache_dir`（首次 clone，之后 fetch + reset 到 `git_branch` 最新），再从缓存目录读取
 
-切换方式：修改 `mode` 后运行 `python build.py`。另可用「一键导入并生成」把外部单篇 `.txt` / `.md` 写入 `source/_incoming/` 并注册到 `extra_sources`。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。`.source_cache/` 为历史快照副本，已加入 `.gitignore`，不再作为默认源。
+切换方式：修改 `mode` 后运行 `python tools/build.py`。另可用「一键导入并生成」把外部单篇 `.txt` / `.md` 写入 `source/_incoming/` 并注册到 `extra_sources`。同步器在源目录缺失或全部作品 0 章时会中止并保留已有文章与缓存，不会误清空站点。`.source_cache/` 为历史快照副本，已加入 `.gitignore`，不再作为默认源。
 
 ### 源格式
 
@@ -235,7 +235,7 @@ inject:
 ### 本地预览
 
 ```bash
-python build.py --serve
+python tools/build.py --serve
 # 或
 hexo server -p 4000
 ```
@@ -245,7 +245,7 @@ hexo server -p 4000
 ## 常见问题
 
 **Q：部署后样式丢失 / CSS 404**
-A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan/` 前缀，重新 `python build.py` 后推送 `github main`。
+A：检查 `_config.yml` 的 `root` 和 `url`，以及 `_config.butterfly.yml` 的 `inject.head` 路径是否带 `/lizhiwan/` 前缀，重新 `python tools/build.py` 后推送 `github main`。
 
 **Q：GitHub 页面仍是旧内容**
 A：确认 `github/main` 已推送，等待 Actions 构建约 2–4 分钟，浏览器 Ctrl+F5 强制刷新。Gitee Pages 已下线，无需（也无法）在 Gitee 点「更新」。

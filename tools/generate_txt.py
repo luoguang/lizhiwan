@@ -4,7 +4,7 @@ import html
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 POSTS = ROOT / "source" / "_posts"
 OUT = ROOT / "source" / "downloads"
 

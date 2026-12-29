@@ -141,7 +141,7 @@ def import_one(raw: str, cfg: dict) -> tuple[str, int, int, int] | None:
 
 
 def run_build():
-    cmd = [sys.executable, str(ROOT / "build.py")]
+    cmd = [sys.executable, str(ROOT / "tools" / "build.py")]
     print(f"\n>>> {' '.join(cmd)}")
     return subprocess.run(cmd, cwd=ROOT, shell=sys.platform == "win32").returncode
 
@@ -165,7 +165,7 @@ def main():
     print(f"\n已复制到本地目录：{INCOMING.relative_to(ROOT).as_posix()}")
 
     if args.no_build:
-        print("已注册扫描源，运行 build.py 即可生成文章。")
+        print("已注册扫描源，运行 python tools/build.py 即可生成文章。")
         return
     code = run_build()
     if code != 0:

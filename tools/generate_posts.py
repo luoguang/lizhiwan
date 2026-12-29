@@ -23,7 +23,7 @@ import sys
 from datetime import datetime, timedelta
 from typing import Literal, TypedDict
 
-DST = Path(__file__).resolve().parent
+DST = Path(__file__).resolve().parent.parent
 POSTS = DST / "source" / "_posts"
 COVERS = DST / "source" / "images" / "covers"
 CONFIG_FILE = DST / "source_config.json"

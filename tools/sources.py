@@ -111,7 +111,7 @@ def cmd_add(args):
         added += 1
 
     save_cfg(cfg)
-    print(f"已添加 {added} 项扫描源，运行 build.py 或界面「扫描拆章」即可生成文章。")
+    print(f"已添加 {added} 项扫描源，运行 python tools/build.py 即可生成文章。")
 
 
 def cmd_remove(args):

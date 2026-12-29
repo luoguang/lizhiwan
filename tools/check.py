@@ -69,7 +69,7 @@ def get_category_per_img() -> dict:
 
 
 def get_txt_books() -> list:
-    script = ROOT / "generate_txt.py"
+    script = ROOT / "tools" / "generate_txt.py"
     if not script.exists():
         return []
     text = normalize(script.read_text(encoding="utf-8"))
