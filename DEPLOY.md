@@ -22,12 +22,9 @@
 ```
 D:\code\luzhiwan\                 # lzw_cmd 父工程
 ├── 打开面板.bat                  # 双击：图形界面（一键拉取 / 一键生成 / 一键发布）
-├── 一键生成.bat                  # 双击：只在本机生成并保存，不上传（小白模式）
-├── 一键发布.bat                  # 双击：生成并上传上线（小白模式）
-├── 一键拉取.bat                  # pull / clone 两个子工程 + 生成站点
-├── 一键推送.bat                  # commit + push 三个工程
 ├── README.md                     # 父工程详细文档
 ├── tools\gui.pyw / pull.py / gen.py / publish.py / push.py
+├── tools\一键生成.bat / 一键发布.bat / 一键拉取.bat / 一键推送.bat
 ├── lzw\                          # 子工程：写作工程（原稿）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
 └── lzw_page\                     # 子工程：站点发布工程（本目录）
@@ -87,14 +84,14 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 ## 更新站点（日常流程）
 
-**总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
+**总控入口（先同步远端）**：双击 `..\tools\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
 
 **一键生成 / 一键发布（小白模式，双击即用、无参数无菜单）**：
 
 | 双击 | 流程 | 上传 |
 |---|---|---|
-| `..\一键生成.bat`（`..\tools\gen.py`） | 前 7 步，停在本机 commit | **不上传**，线上不变 |
-| `..\一键发布.bat`（`..\tools\publish.py`） | 同一套流程 + 末尾上传站点工程 | **上传**，自动上线 |
+| `..\tools\一键生成.bat`（`..\tools\gen.py`） | 前 7 步，停在本机 commit | **不上传**，线上不变 |
+| `..\tools\一键发布.bat`（`..\tools\publish.py`） | 同一套流程 + 末尾上传站点工程 | **上传**，自动上线 |
 
 7 步内容：
 1. **环境自检**：检查 `git` / `node` / `npm`，缺失时打印安装链接并中止
