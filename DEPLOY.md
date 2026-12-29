@@ -21,7 +21,8 @@
 
 ```
 D:\code\luzhiwan\                 # lzw_cmd 父工程
-├── 一键生成.bat                  # 双击：干净环境一键式运行（小白模式）
+├── 一键生成.bat                  # 双击：只在本机生成并保存，不上传（小白模式）
+├── 一键发布.bat                  # 双击：生成并上传上线（小白模式）
 ├── 一键拉取.bat                  # pull / clone 两个子工程 + 生成站点
 ├── 一键推送.bat                  # commit + push 三个工程
 ├── README.md                     # 父工程详细文档
@@ -90,16 +91,23 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 **总控入口（先同步远端）**：双击 `..\一键拉取.bat`（`..\tools\pull.py`），对同级两个子工程逐个处理——有 `.git` 就 `git pull --ff-only`（`..\lzw` 的 `master`、`..\lzw_page` 的 `main`），目录不存在就 `git clone`；若目录已存在但不是 Git 仓库则中止，不覆盖本地文件。两个工程都同步成功后调用 `build.py` 生成；加 `--no-build` 只 pull/clone 不生成。
 
-**一键生成（小白模式）**：双击 `..\一键生成.bat`（`..\tools\gen.py`），先出中文菜单二选一（`1` = 只在本机生成并保存，`2` = 生成并自动上传，直接回车默认 `2`），其余全自动跑完 7 步；选 `1` 则全程不上传，仅本机生成与保存：
+**一键生成 / 一键发布（小白模式，双击即用、无参数无菜单）**：
+
+| 双击 | 流程 | 上传 |
+|---|---|---|
+| `..\一键生成.bat`（`..\tools\gen.py`） | 前 7 步，停在本机 commit | **不上传**，线上不变 |
+| `..\一键发布.bat`（`..\tools\publish.py`） | 同一套流程 + 末尾上传站点工程 | **上传**，自动上线 |
+
+7 步内容：
 1. **环境自检**：检查 `git` / `node` / `npm`，缺失时打印安装链接并中止
-2. **子工程前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（pull / clone）；两个工程齐全，选推送走 `push.py --no-build`（push 已有改动，不重复构建），选不推送走 `pull.py --no-build`（只 `pull --ff-only`）
+2. **子工程前置同步**：缺工程（任一 `.git` 不存在）先走 `pull.py`（pull / clone）；两个工程齐全，一键发布走 `push.py --no-build`（push 已有改动，不重复构建），一键生成走 `pull.py --no-build`（只 `pull --ff-only`）
 3. **依赖准备**：缺 Pillow 自动 `pip install pillow`；缺 `node_modules` 自动 `npm ci` / `npm install`
 4. **封面生成**：`..\lzw\tools\封面排版.py` 用 `generated-images/` 底图重绘 6 张封面
 5. **分章**：`..\lzw\tools\正文转分章.py` 用最新版正文 → 去 Markdown → 原子重建 `<作品>/分章/`
 6. **生成 page**：`build.py`（同步文章、合并 TXT、`hexo generate`）
-7. **commit + push**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit；选推送时才 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
+7. **commit（+ 上传）**：写作工程 `lzw` 与站点工程 `lzw_page` 各自有变更才 commit；仅一键发布会 push 站点工程到 `origin main`（Gitee 备份）与 `github main`（触发 Actions 自动上线）
 
-命令行高级参数：`--no-push` 全程不上传（前置同步也改 pull）、`--push` 明确上传不询问、`--no-commit` 只生成不 commit 不上传、`--no-install` 跳过依赖自动安装、`--env-only` 只做环境自检与依赖准备。上传失败时自动交替尝试直连（应对代理 502），最多 4 次。
+命令行高级参数：`--no-commit` 只生成不 commit、`--no-install` 跳过依赖自动安装、`--env-only` 只做环境自检与依赖准备。上传失败时自动交替尝试直连（应对代理 502），最多 4 次。
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
