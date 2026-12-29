@@ -106,7 +106,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
-**图形界面**：双击 `..\打开面板.bat`（父工程 tkinter 本地小程序，使用本机官方 Python 3.13），面板集成「一键拉取」「一键生成」「一键发布」三个按钮，与同名 `.bat` 完全等价。本目录不再单独提供图形界面。
+**图形界面**：双击 `..\打开面板.bat`（父工程 tkinter 本地小程序，使用本机官方 Python 3.13），面板集成「一键拉取」「一键生成」「一键发布」「本地预览」「检查」五个按钮：前三个与 `..\tools\` 下同名 `.bat` 等价，后两个对应 `hexo -s`（`tools/build.py --no-regen --serve`）与站点体检（`tools/check.py`）。本目录不再单独提供图形界面。
 
 命令行等价流程：
 
