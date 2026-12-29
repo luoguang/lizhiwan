@@ -21,17 +21,17 @@
 
 ```
 D:\code\luzhiwan\                 # lzw_cmd 父工程
+├── 打开面板.bat                  # 双击：图形界面（一键拉取 / 一键生成 / 一键发布）
 ├── 一键生成.bat                  # 双击：只在本机生成并保存，不上传（小白模式）
 ├── 一键发布.bat                  # 双击：生成并上传上线（小白模式）
 ├── 一键拉取.bat                  # pull / clone 两个子工程 + 生成站点
 ├── 一键推送.bat                  # commit + push 三个工程
 ├── README.md                     # 父工程详细文档
-├── tools\pull.py / gen.py / push.py
+├── tools\gui.pyw / pull.py / gen.py / publish.py / push.py
 ├── lzw\                          # 子工程：写作工程（原稿）
 │   └── <作品>\                   # 正文、封面、分章（中间产物，已 gitignore）
 └── lzw_page\                     # 子工程：站点发布工程（本目录）
     ├── build.bat / build.py      # 分章 → 同步 → 生成
-    ├── tools\启动工具.bat        # 桌面面板入口
     └── tools\deploy.py           # 主发布入口（体检 → 构建 → commit → 双端 push）
 ```
 
@@ -63,9 +63,7 @@ lzw_page/
     ├── diff.py            # 章节级变更摘要（对比 HEAD，生成 commit message）
     ├── dev.py             # 快速预览（跳过同步，监听样式/模板自动构建）
     ├── import.py          # 一键导入：复制源文件 → 自动分章 → 生成
-    ├── sources.py         # 扫描源管理（添加/移除/预览自动拆章）
-    ├── gui.pyw            # tkinter 高清桌面面板（含扫描源管理）
-    └── 启动工具.bat       # 双击启动桌面程序
+    └── sources.py         # 扫描源管理（添加/移除/预览自动拆章）
 ```
 
 ## 部署到 GitHub Pages
@@ -111,7 +109,7 @@ GitHub 侧已配置好仓库 https://github.com/luoguang/lizhiwan.git ，Pages �
 
 **主发布路径**：在同级写作工程 `..\lzw` 更新原稿 → `build.py` 从 `..\lzw` 分章并同步文章 → `tools\deploy.py` 体检、提交、推送双端。
 
-**图形界面**：双击 `tools\启动工具.bat`（tkinter 本地小程序，使用本机官方 Python 3.13）。日常上线点「一键发布」（体检、增量构建、提交与双端推送）；外部单篇 `.txt` / `.md` 入库点「一键导入并生成」（复制源文件 → 自动分章 → 生成）。
+**图形界面**：双击 `..\打开面板.bat`（父工程 tkinter 本地小程序，使用本机官方 Python 3.13），面板集成「一键拉取」「一键生成」「一键发布」三个按钮，与同名 `.bat` 完全等价。本目录不再单独提供图形界面。
 
 命令行等价流程：
 
@@ -136,8 +134,8 @@ python tools/deploy.py
 
 ### 快速预览与变更摘要
 
-- **快速预览**（`python tools/dev.py`，面板「快速预览」）：跳过 `generate_posts.py` / `generate_txt.py`，只监听 `source/css`、`source/js`、`layout`、`scripts` 与 `_config*.yml`，改动后自动跑 `hexo generate`；同时输出局域网地址（`http://<本机IP>:4000/lizhiwan/`）方便手机真机看移动端排版。预览与「本地预览」均为常驻任务，点顶栏「停止」退出。
-- **变更摘要**（`python tools/diff.py`，面板「变更摘要」）：对比 `HEAD` 与当前 `source/_posts`，列出新增/修改/删除章节；`--message` 输出单行 commit message（已接入 `deploy.py`），`--json` 供程序消费，`--ref HEAD~1` 可对比更早提交。
+- **快速预览**（`python tools/dev.py`）：跳过 `generate_posts.py` / `generate_txt.py`，只监听 `source/css`、`source/js`、`layout`、`scripts` 与 `_config*.yml`，改动后自动跑 `hexo generate`；同时输出局域网地址（`http://<本机IP>:4000/lizhiwan/`）方便手机真机看移动端排版。预览为常驻任务，Ctrl+C 退出。
+- **变更摘要**（`python tools/diff.py`）：对比 `HEAD` 与当前 `source/_posts`，列出新增/修改/删除章节；`--message` 输出单行 commit message（已接入 `deploy.py`），`--json` 供程序消费，`--ref HEAD~1` 可对比更早提交。
 
 ### 正文级搜索
 
@@ -181,21 +179,19 @@ python tools/deploy.py
 
 ### 一键导入并生成（外部单篇补充）
 
-双击 `tools/启动工具.bat` → 「扫描源 · 自动拆分章节」区 → **一键导入并生成**（可多选 `.txt` / `.md` 正文文件），一次完成：
+运行 `python tools/import.py "D:\path\正文.md" [更多文件...]`（可多选 `.txt` / `.md` 正文文件），一次完成：
 
 1. **复制源文件到本地目录**：按内容哈希复制到 `source/_incoming/<作品名>/`（含同级「封面」目录），重复导入未变文件自动跳过
 2. **自动分章**：把复制后的本地路径注册进 `source_config.json` 的 `extra_sources`，由 `generate_posts.py` 按「第X章 标题」拆章到 `source/_posts/<作品名>/`
 3. **生成**：执行 `build.py`，合并下载 TXT 并 `hexo generate` 产出 `public/`
 
-命令行等价：`python tools/import.py "D:\path\正文.md" [更多文件...]`；加 `--no-build` 只复制并注册、不生成。
+加 `--no-build` 只复制并注册、不生成。
 
-其余管理按钮：
+其余管理命令（`python tools/sources.py`）：
 
-- **添加文件 / 添加目录**：直接登记外部路径（不复制），写入 `extra_sources`
-- **预览拆章**：列出将拆出的章节名与正文字数，不写入站点
-- **移除选中**：删除扫描源并清理由它生成的文章与增量缓存；`source/_incoming/` 下已复制的本地副本会保留
-
-命令行等价：`python tools/sources.py list|add|preview|remove`。
+- `add`：直接登记外部路径（不复制），写入 `extra_sources`
+- `preview`：列出将拆出的章节名与正文字数，不写入站点
+- `remove`：删除扫描源并清理由它生成的文章与增量缓存；`source/_incoming/` 下已复制的本地副本会保留
 
 新增作品默认不进首页五部卡片（`layout/index.pug` 仍按固定书单展示），分类页、归档与搜索会自动收录；体检会提示新分类缺少封面、`category_per_img` 与 `generate_txt.py:BOOKS` 映射（警告不阻断发布），按需补齐即可。
 
